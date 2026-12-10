@@ -14,8 +14,16 @@ pub fn relaunch_elevated(_args: &str) -> bool {
 pub fn processes() -> Vec<ProcInfo> {
     Vec::new()
 }
-pub fn process_tree_alive(_root: u32, _family: &mut std::collections::HashSet<u32>) -> bool {
-    false
+pub struct ProcessTree;
+
+impl ProcessTree {
+    pub fn new(_root: u32) -> Self {
+        Self
+    }
+
+    pub fn poll(&mut self, root_alive: bool) -> bool {
+        root_alive
+    }
 }
 pub fn stop_service(_name: &str) -> Result<bool, String> {
     Err(UNSUPPORTED.into())

@@ -208,10 +208,17 @@ mod imp {
             }
             Source::FolderUser | Source::FolderCommon => crate::sys::recycle(&[PathBuf::from(&item.location)]),
             Source::Task => {
+                static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
                 let xml = crate::sys::run_tool("schtasks.exe", &["/Query", "/TN", &item.location, "/XML"])?;
                 std::fs::create_dir_all(backup_dir).map_err(|e| e.to_string())?;
-                let safe: String = item.name.chars().map(|c| if c.is_alphanumeric() { c } else { '_' }).collect();
-                let file = backup_dir.join(format!("{}-task-{safe}.xml", crate::sys::file_stamp()));
+                let safe: String = item
+                    .name
+                    .chars()
+                    .map(|c| if c.is_alphanumeric() { c } else { '_' })
+                    .take(50)
+                    .collect();
+                let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                let file = backup_dir.join(format!("{}-{n}-task-{safe}.xml", crate::sys::file_stamp()));
                 std::fs::write(file, xml).map_err(|e| e.to_string())?;
                 crate::sys::run_tool("schtasks.exe", &["/Delete", "/TN", &item.location, "/F"]).map(|_| ())
             }

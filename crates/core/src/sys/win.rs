@@ -71,25 +71,77 @@ pub fn processes() -> Vec<ProcInfo> {
     out
 }
 
-/// True while any descendant of the (already exited) process `root` is alive. `family`
-/// accumulates PIDs across calls so grandchildren of exited parents are still recognised
-/// (uninstallers often copy themselves to %TEMP%, relaunch and exit).
-pub fn process_tree_alive(root: u32, family: &mut std::collections::HashSet<u32>) -> bool {
-    let procs = processes();
-    family.insert(root);
-    loop {
-        let before = family.len();
-        for p in &procs {
-            if family.contains(&p.parent) {
-                family.insert(p.pid);
+fn process_create_time(pid: u32) -> Option<u64> {
+    use windows_sys::Win32::Foundation::FILETIME;
+    use windows_sys::Win32::System::Threading::{GetProcessTimes, OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION};
+    unsafe {
+        let h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid);
+        if h.is_null() {
+            return None;
+        }
+        let (mut create, mut exit, mut kernel, mut user): (FILETIME, FILETIME, FILETIME, FILETIME) = std::mem::zeroed();
+        let ok = GetProcessTimes(h, &mut create, &mut exit, &mut kernel, &mut user);
+        CloseHandle(h);
+        (ok != 0).then_some(((create.dwHighDateTime as u64) << 32) | (create.dwLowDateTime as u64))
+    }
+}
+
+/// Tracks a spawned process and its descendants using `(pid, creation_time)` so exited
+/// PIDs are pruned and Windows PID reuse cannot cause false positives or hangs.
+pub struct ProcessTree {
+    root: u32,
+    root_ctime: Option<u64>,
+    members: std::collections::HashMap<u32, Option<u64>>,
+}
+
+impl ProcessTree {
+    pub fn new(root: u32) -> Self {
+        let root_ctime = process_create_time(root);
+        let mut members = std::collections::HashMap::new();
+        members.insert(root, root_ctime);
+        Self { root, root_ctime, members }
+    }
+
+    pub fn poll(&mut self, root_alive: bool) -> bool {
+        if !root_alive && self.root_ctime.is_some() && process_create_time(self.root) != self.root_ctime {
+            self.members.remove(&self.root);
+        }
+        let procs = processes();
+        let alive_pids: std::collections::HashSet<u32> = procs.iter().map(|p| p.pid).collect();
+        loop {
+            let before = self.members.len();
+            for p in &procs {
+                if !self.members.contains_key(&p.pid) && self.members.contains_key(&p.parent) {
+                    let ctime = process_create_time(p.pid);
+                    // A child cannot be older than the root process.
+                    if let (Some(rc), Some(cc)) = (self.root_ctime, ctime) {
+                        if cc < rc {
+                            continue;
+                        }
+                    }
+                    self.members.insert(p.pid, ctime);
+                }
+            }
+            if self.members.len() == before {
+                break;
             }
         }
-        if family.len() == before {
-            break;
-        }
+        let root = self.root;
+        self.members.retain(|&pid, &mut recorded| {
+            if !root_alive && pid == root {
+                return false;
+            }
+            if !alive_pids.contains(&pid) {
+                return false;
+            }
+            match (recorded, process_create_time(pid)) {
+                (Some(old), Some(cur)) => old == cur,
+                (Some(_), None) => false,
+                _ => true,
+            }
+        });
+        !self.members.is_empty()
     }
-    // The root PID itself may have been reused by an unrelated process; ignore it.
-    procs.iter().any(|p| p.pid != root && family.contains(&p.pid))
 }
 
 struct ScHandle(windows_sys::Win32::System::Services::SC_HANDLE);
@@ -207,7 +259,16 @@ pub fn recycle(paths: &[PathBuf]) -> Result<(), String> {
     }
     let mut from: Vec<u16> = Vec::new();
     for p in paths {
-        from.extend(p.as_os_str().encode_wide());
+        // SHFileOperationW fails on `\\?\` verbatim prefixes; strip them cleanly.
+        let s = p.to_string_lossy();
+        let clean: std::borrow::Cow<str> = if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+            format!(r"\\{rest}").into()
+        } else if let Some(rest) = s.strip_prefix(r"\\?\") {
+            rest.into()
+        } else {
+            s
+        };
+        from.extend(OsStr::new(clean.as_ref()).encode_wide());
         from.push(0);
     }
     from.push(0);

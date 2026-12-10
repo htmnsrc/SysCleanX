@@ -1,6 +1,7 @@
 //! Duplicate file finder: size -> head/tail hash -> full hash (xxh3-128), all parallel.
 
-use crate::paths::is_link;
+use crate::guard::Guard;
+use crate::paths::{has_link_ancestor, is_link};
 use crate::progress::Progress;
 use crate::util::norm_key;
 use rayon::prelude::*;
@@ -32,8 +33,18 @@ impl DupGroup {
 
 const SAMPLE: usize = 16 * 1024;
 
-fn collect(dir: &Path, min_size: u64, out: &mut Vec<(PathBuf, u64, Option<SystemTime>)>, progress: &Progress) {
-    if progress.is_cancelled() {
+fn collect(
+    dir: &Path,
+    min_size: u64,
+    guard: &Guard,
+    out: &mut Vec<(PathBuf, u64, Option<SystemTime>)>,
+    progress: &Progress,
+) {
+    if progress.is_cancelled() || has_link_ancestor(dir) {
+        return;
+    }
+    let dir_key = norm_key(dir);
+    if guard.blocks_manual_traversal(&dir_key) {
         return;
     }
     let Ok(rd) = fs::read_dir(dir) else { return };
@@ -42,13 +53,36 @@ fn collect(dir: &Path, min_size: u64, out: &mut Vec<(PathBuf, u64, Option<System
         if is_link(&md) {
             continue;
         }
+        let path = e.path();
         if md.is_dir() {
-            collect(&e.path(), min_size, out, progress);
-        } else if md.len() >= min_size {
+            let key = norm_key(&path);
+            if !guard.blocks_manual_traversal(&key) {
+                collect(&path, min_size, guard, out, progress);
+            }
+        } else if md.len() >= min_size && guard.check_manual(&path).is_ok() {
             progress.add(1, 0);
-            out.push((e.path(), md.len(), md.modified().ok()));
+            out.push((path, md.len(), md.modified().ok()));
         }
     }
+}
+
+/// Unique file identity when a file has multiple hardlinks (so hardlinks to the
+/// same underlying data are never counted or deleted as separate duplicates).
+#[cfg(unix)]
+fn hardlink_id(path: &Path) -> Option<(u64, u64)> {
+    use std::os::unix::fs::MetadataExt;
+    let md = fs::symlink_metadata(path).ok()?;
+    (md.nlink() > 1).then_some((md.dev(), md.ino()))
+}
+
+#[cfg(windows)]
+fn hardlink_id(path: &Path) -> Option<(u32, u32, u32)> {
+    use std::os::windows::io::AsRawHandle;
+    use windows_sys::Win32::Storage::FileSystem::{GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION};
+    let f = File::open(path).ok()?;
+    let mut info: BY_HANDLE_FILE_INFORMATION = unsafe { std::mem::zeroed() };
+    let ok = unsafe { GetFileInformationByHandle(f.as_raw_handle() as _, &mut info) };
+    (ok != 0 && info.nNumberOfLinks > 1).then_some((info.dwVolumeSerialNumber, info.nFileIndexHigh, info.nFileIndexLow))
 }
 
 fn sample_hash(path: &Path, size: u64) -> Option<u128> {
@@ -104,10 +138,13 @@ where
 }
 
 pub fn find(roots: &[PathBuf], min_size: u64, progress: &Progress) -> Vec<DupGroup> {
+    let guard = Guard::system();
     progress.set_label("Listing files…");
     let mut files = Vec::new();
     for r in roots {
-        collect(r, min_size.max(1), &mut files, progress);
+        if fs::symlink_metadata(r).is_ok_and(|m| m.is_dir() && !is_link(&m)) {
+            collect(r, min_size.max(1), &guard, &mut files, progress);
+        }
     }
     let mut seen = HashSet::new();
     files.retain(|f| seen.insert(norm_key(&f.0)));
@@ -116,7 +153,23 @@ pub fn find(roots: &[PathBuf], min_size: u64, progress: &Progress) -> Vec<DupGro
     for f in files {
         by_size.entry(f.1).or_default().push(f);
     }
-    let groups: Vec<_> = by_size.into_values().filter(|v| v.len() > 1).collect();
+    let groups: Vec<_> = by_size
+        .into_values()
+        .filter_map(|v| {
+            if v.len() <= 1 {
+                return None;
+            }
+            let mut seen_ids = HashSet::new();
+            let deduped: Vec<_> = v
+                .into_iter()
+                .filter(|f| match hardlink_id(&f.0) {
+                    Some(id) => seen_ids.insert(id),
+                    None => true,
+                })
+                .collect();
+            (deduped.len() > 1).then_some(deduped)
+        })
+        .collect();
     progress.set_label("Comparing file samples…");
     let groups = refine(groups, progress, sample_hash);
     progress.set_label("Verifying full contents…");
@@ -156,6 +209,13 @@ mod tests {
         assert_eq!(groups[0].wasted(), 100_000);
         let small = find(&[root.clone(), root.join("x")], 1, &Progress::default());
         assert_eq!(small.len(), 2, "overlapping roots must not double count");
+        #[cfg(unix)]
+        {
+            fs::hard_link(root.join("small1"), root.join("small1_hardlink")).unwrap();
+            let with_hl = find(std::slice::from_ref(&root), 1, &Progress::default());
+            let small_group = with_hl.iter().find(|g| g.size == 5).unwrap();
+            assert_eq!(small_group.files.len(), 2, "hardlinks must not be treated as duplicates");
+        }
         let _ = fs::remove_dir_all(&root);
     }
 }

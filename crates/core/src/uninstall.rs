@@ -3,7 +3,7 @@
 use crate::fsops::size_of;
 use crate::guard::Guard;
 use crate::progress::Progress;
-use crate::util::{expand_env, key_within, norm_key, norm_name, split_command};
+use crate::util::{expand_env, expand_known_env, key_within, norm_key, norm_name, split_command};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
@@ -67,6 +67,7 @@ pub fn build_command(app: &App, quiet: bool) -> Option<(String, String)> {
     }
     let (prog, args) = split_command(&raw);
     let prog = expand_env(&prog).unwrap_or(prog);
+    let args = expand_known_env(&args);
     let exe = Path::new(&prog).file_name().map(|n| n.to_string_lossy().to_lowercase()).unwrap_or_default();
     if exe == "msiexec.exe" || exe == "msiexec" {
         let mut args = msi_uninstall_args(&args);
@@ -90,7 +91,10 @@ pub fn uninstall(app: &App, quiet: bool) -> Result<(), String> {
     }
     #[cfg(not(windows))]
     cmd.args(args.split_whitespace());
-    crate::sys::run_wait_tree(cmd, std::time::Duration::from_secs(2 * 3600)).map(|_| ())
+    match crate::sys::run_wait_tree(cmd, std::time::Duration::from_secs(2 * 3600))? {
+        Some(0) | Some(3010) | Some(1641) | None => Ok(()),
+        Some(code) => Err(format!("uninstaller exited with code {code}")),
+    }
 }
 
 const VERSIONISH: &[&str] = &["x64", "x86", "64bit", "32bit", "64-bit", "32-bit", "amd64", "arm64", "win64", "win32"];
@@ -119,13 +123,28 @@ pub fn app_keys(app: &App) -> Vec<String> {
     let mut keys = vec![norm_name(&words.join(" ")), norm_name(&app.name)];
     if let Some(loc) = &app.install_location {
         if let Some(leaf) = Path::new(loc.trim_matches('"')).file_name() {
-            keys.push(norm_name(&leaf.to_string_lossy()));
+            let k = norm_name(&leaf.to_string_lossy());
+            if !is_generic_name(&k) {
+                keys.push(k);
+            }
         }
     }
     keys.retain(|k| k.len() >= 4);
     keys.sort();
     keys.dedup();
     keys
+}
+
+const GENERIC_LEAF_NAMES: &[&str] = &[
+    "client", "tools", "data", "desktop", "release", "runtime", "engine", "server",
+    "build", "dist", "setup", "install", "installer", "update", "updater", "launcher",
+    "service", "helper", "core", "utils", "resources", "content", "files", "support",
+    "config", "shared", "plugins", "modules", "scripts", "assets", "docs", "games",
+    "apps", "software", "programfiles", "programfilesx86", "programdata", "application",
+];
+
+fn is_generic_name(n: &str) -> bool {
+    NEVER_MATCH.contains(&n) || GENERIC_LEAF_NAMES.contains(&n)
 }
 
 const NEVER_MATCH: &[&str] = &[
@@ -195,8 +214,13 @@ pub fn find_leftovers(app: &App, others: &[App], guard: &Guard) -> Vec<Leftover>
 
     if let Some(loc) = &app.install_location {
         let p = PathBuf::from(loc.trim_matches('"'));
-        if p.is_dir() {
-            add_folder(p, "Install folder", true);
+        if !crate::paths::has_link_ancestor(&p)
+            && std::fs::symlink_metadata(&p).is_ok_and(|m| m.is_dir() && !crate::paths::is_link(&m))
+        {
+            let leaf = p.file_name().map(|n| norm_name(&n.to_string_lossy())).unwrap_or_default();
+            let depth = norm_key(&p).split('/').filter(|s| !s.is_empty()).count();
+            let safe_to_precheck = depth > 2 && !is_generic_name(&leaf);
+            add_folder(p, "Install folder", safe_to_precheck);
         }
     }
     for root in folder_roots() {
@@ -405,6 +429,9 @@ mod tests {
         a.install_location = Some("C:\\Program Files\\SomeTool".into());
         let k = app_keys(&a);
         assert!(k.contains(&"sometool".to_string()), "{k:?}");
+        let mut generic = app("Fancy App");
+        generic.install_location = Some("C:\\Program Files\\Vendor\\Client".into());
+        assert!(!app_keys(&generic).contains(&"client".to_string()));
     }
 
     #[test]

@@ -294,13 +294,14 @@ mod installer {
 $i = New-Object -ComObject WindowsInstaller.Installer
 $t = $i.GetType()
 $out = New-Object System.Collections.Generic.List[string]
+$errors = 0
 foreach($p in $t.InvokeMember('ProductsEx','GetProperty',$null,$i,@('', 's-1-1-0', 7))) {
-  try { $lp = $p.GetType().InvokeMember('InstallProperty','GetProperty',$null,$p,@('LocalPackage')); if($lp){ $out.Add($lp) } } catch {}
+  try { $lp = $p.GetType().InvokeMember('InstallProperty','GetProperty',$null,$p,@('LocalPackage')); if($lp){ $out.Add($lp) } } catch { $errors++ }
 }
 foreach($p in $t.InvokeMember('PatchesEx','GetProperty',$null,$i,@('', 's-1-1-0', 7, 15))) {
-  try { $lp = $p.GetType().InvokeMember('PatchProperty','GetProperty',$null,$p,@('LocalPackage')); if($lp){ $out.Add($lp) } } catch {}
+  try { $lp = $p.GetType().InvokeMember('PatchProperty','GetProperty',$null,$p,@('LocalPackage')); if($lp){ $out.Add($lp) } } catch { $errors++ }
 }
-ConvertTo-Json -InputObject @($out) -Compress"#;
+ConvertTo-Json -InputObject @{ paths = @($out); errors = $errors } -Compress"#;
 
     fn installer_dir() -> PathBuf {
         PathBuf::from(std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into())).join("Installer")
@@ -308,8 +309,17 @@ ConvertTo-Json -InputObject @($out) -Compress"#;
 
     pub fn find_orphans() -> Result<Vec<(PathBuf, u64)>, String> {
         let out = sys::powershell(SCRIPT)?;
-        let registered: HashSet<String> = sys::json_list(&out)
-            .iter()
+        let parsed: serde_json::Value = serde_json::from_str(&out)
+            .map_err(|e| format!("Could not parse installed package list: {e}"))?;
+        let errors = parsed.get("errors").and_then(|v| v.as_u64()).unwrap_or(0);
+        if errors > 0 {
+            return Err(format!("Could not verify all installed packages ({errors} lookup(s) failed); nothing will be removed"));
+        }
+        let registered: HashSet<String> = parsed
+            .get("paths")
+            .and_then(|v| v.as_array())
+            .into_iter()
+            .flatten()
             .filter_map(|v| v.as_str())
             .map(|s| norm_key(std::path::Path::new(s)))
             .collect();

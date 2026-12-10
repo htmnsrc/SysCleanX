@@ -63,13 +63,23 @@ pub fn run(program: &Path, args: &[&str]) -> Result<String, String> {
 pub fn run_wait_tree(mut cmd: Command, max: std::time::Duration) -> Result<Option<i32>, String> {
     let mut child = cmd.stdin(Stdio::null()).spawn().map_err(|e| e.to_string())?;
     let pid = child.id();
-    let status = child.wait().map_err(|e| e.to_string())?;
+    let mut tree = ProcessTree::new(pid);
     let start = std::time::Instant::now();
-    let mut family = std::collections::HashSet::new();
-    while process_tree_alive(pid, &mut family) && start.elapsed() < max {
-        std::thread::sleep(std::time::Duration::from_millis(700));
+    let mut exit_status = None;
+    loop {
+        if exit_status.is_none() {
+            match child.try_wait() {
+                Ok(Some(st)) => exit_status = Some(st),
+                Ok(None) => {}
+                Err(e) => return Err(e.to_string()),
+            }
+        }
+        if !tree.poll(exit_status.is_none()) || start.elapsed() >= max {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(250));
     }
-    Ok(status.code())
+    Ok(exit_status.and_then(|s| s.code()))
 }
 
 /// Run a Windows system tool from System32 by name.
@@ -222,8 +232,29 @@ pub fn create_restore_point(
     run_cancellable(powershell_command(&script), timeout, keep_going).map(|_| ())
 }
 
+/// Recycle a batch of paths, falling back to per-item recycling if the batch
+/// fails so partial successes are preserved and reported accurately.
+pub fn recycle_each(paths: &[std::path::PathBuf]) -> (Vec<std::path::PathBuf>, Vec<(std::path::PathBuf, String)>) {
+    if paths.is_empty() {
+        return (Vec::new(), Vec::new());
+    }
+    if recycle(paths).is_ok() {
+        return (paths.to_vec(), Vec::new());
+    }
+    let mut ok = Vec::new();
+    let mut errs = Vec::new();
+    for p in paths {
+        match recycle(std::slice::from_ref(p)) {
+            Ok(()) => ok.push(p.clone()),
+            Err(e) => errs.push((p.clone(), e)),
+        }
+    }
+    (ok, errs)
+}
+
 /// Export a registry key to a .reg backup file before modifying it.
 pub fn backup_registry_key(key: &str, backup_dir: &Path) -> Result<std::path::PathBuf, String> {
+    static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
     std::fs::create_dir_all(backup_dir).map_err(|e| e.to_string())?;
     let safe: String = key
         .chars()
@@ -231,12 +262,13 @@ pub fn backup_registry_key(key: &str, backup_dir: &Path) -> Result<std::path::Pa
         .collect::<String>()
         .chars()
         .rev()
-        .take(60)
+        .take(50)
         .collect::<Vec<_>>()
         .into_iter()
         .rev()
         .collect();
-    let file = backup_dir.join(format!("{}-{safe}.reg", file_stamp()));
+    let n = SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let file = backup_dir.join(format!("{}-{n}-{safe}.reg", file_stamp()));
     let file_s = file.to_string_lossy().into_owned();
     run_tool("reg.exe", &["export", key, &file_s, "/y"])?;
     Ok(file)
