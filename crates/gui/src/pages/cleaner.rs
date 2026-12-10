@@ -524,16 +524,24 @@ impl Cleaner {
         }
         if group_click {
             // Ticking a whole group never pulls in expert items (unless the group is all expert)
-            // or apps that are currently open.
+            // or apps that are currently open. If every eligible item is already checked, uncheck all.
             let only_expert = toggleable.iter().all(|t| t.level == Level::Expert);
-            for t in &toggleable {
-                if all {
+            let eligible: Vec<&Target> = toggleable
+                .iter()
+                .copied()
+                .filter(|t| {
+                    (only_expert || t.level != Level::Expert)
+                        && !self.scan_of(&t.id).map(|s| !s.blocked_by.is_empty()).unwrap_or(false)
+                })
+                .collect();
+            let uncheck = all || (!eligible.is_empty() && eligible.iter().all(|t| self.is_checked(t)));
+            if uncheck {
+                for t in &toggleable {
                     self.set_checked(t, false);
-                } else if only_expert || t.level != Level::Expert {
-                    let blocked = self.scan_of(&t.id).map(|s| !s.blocked_by.is_empty()).unwrap_or(false);
-                    if !blocked {
-                        self.set_checked(t, true);
-                    }
+                }
+            } else {
+                for t in eligible {
+                    self.set_checked(t, true);
                 }
             }
             self.persist(shared);

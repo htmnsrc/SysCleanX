@@ -15,7 +15,7 @@ pub struct Duplicates {
     min_mb: u32,
     groups: Option<Vec<DupGroup>>,
     job: Option<Job<Vec<DupGroup>>>,
-    delete_job: Option<Job<Result<(), String>>>,
+    delete_job: Option<Job<(Vec<PathBuf>, Vec<(PathBuf, String)>)>>,
     selected: HashSet<PathBuf>,
     confirm: bool,
 }
@@ -112,17 +112,27 @@ impl Duplicates {
         }
         if let Some(r) = take(&mut self.delete_job) {
             match r {
-                Ok(Ok(())) => {
-                    shared.notify("Duplicates moved to the Recycle Bin.");
-                    let gone = std::mem::take(&mut self.selected);
-                    if let Some(groups) = &mut self.groups {
-                        for g in groups.iter_mut() {
-                            g.files.retain(|f| !gone.contains(&f.path));
+                Ok((recycled, errs)) => {
+                    if !recycled.is_empty() {
+                        let gone: HashSet<PathBuf> = recycled.iter().cloned().collect();
+                        for p in &gone {
+                            self.selected.remove(p);
                         }
-                        groups.retain(|g| g.files.len() > 1);
+                        if let Some(groups) = &mut self.groups {
+                            for g in groups.iter_mut() {
+                                g.files.retain(|f| !gone.contains(&f.path));
+                            }
+                            groups.retain(|g| g.files.len() > 1);
+                        }
+                    }
+                    if errs.is_empty() {
+                        shared.notify("Duplicates moved to the Recycle Bin.");
+                    } else {
+                        let first = &errs[0].1;
+                        shared.error(format!("{} moved to Recycle Bin; {} failed ({first}).", recycled.len(), errs.len()));
                     }
                 }
-                Ok(Err(e)) | Err(e) => shared.error(e),
+                Err(e) => shared.error(e),
             }
         }
 
@@ -155,13 +165,12 @@ impl Duplicates {
         let Some((group_count, wasted)) = self.groups.as_ref().map(|g| (g.len(), g.iter().map(|g| g.wasted()).sum::<u64>())) else {
             return;
         };
-        let (_, sel_bytes, blocked) = self.safe_selection();
+        let (safe_files, sel_bytes, blocked) = self.safe_selection();
         ui.add_space(10.0);
         ui.horizontal(|ui| {
             ui.label(RichText::new(format!("{group_count} groups · {} can be freed", format_bytes(wasted))).font(semibold(15.0)));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                let n = self.selected.len();
-                if pill(ui, &p, &format!("Recycle {}", format_bytes(sel_bytes)), Kind::Danger, n > 0 && !self.busy()).clicked() {
+                if pill(ui, &p, &format!("Recycle {}", format_bytes(sel_bytes)), Kind::Danger, !safe_files.is_empty() && !self.busy()).clicked() {
                     self.confirm = true;
                 }
                 if pill(ui, &p, "Clear", Kind::Ghost, true).clicked() {
@@ -239,11 +248,11 @@ impl Duplicates {
                     cancel = pill(ui, &p, "Cancel", Kind::Secondary, true).clicked();
                 });
             });
-            if go {
+            if go && !files.is_empty() {
                 self.confirm = false;
                 self.delete_job = Some(Job::spawn(&ctx, move |pr| {
                     pr.set_label("Moving files to the Recycle Bin…");
-                    sys::recycle(&files)
+                    sys::recycle_each(&files)
                 }));
             } else if cancel || resp.should_close() {
                 self.confirm = false;

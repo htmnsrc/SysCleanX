@@ -100,7 +100,7 @@ impl StartupPage {
             }
             ui.label(muted(&p, summary).size(13.0));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if pill(ui, &p, "Refresh", Kind::Ghost, self.job.is_none()).clicked() {
+                if pill(ui, &p, "Refresh", Kind::Ghost, self.job.is_none() && self.toggle_job.is_none()).clicked() {
                     self.reload(&ctx);
                 }
             });
@@ -114,7 +114,7 @@ impl StartupPage {
         ui.add_space(4.0);
 
         let admin = shared.admin;
-        let busy = self.toggle_job.is_some();
+        let busy = self.toggle_job.is_some() || self.job.is_some();
         let mut flip: Option<(usize, bool)> = None;
         let items = &self.items;
         card(&p).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
