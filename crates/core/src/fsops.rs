@@ -6,7 +6,7 @@
 
 use crate::guard::Guard;
 use crate::log::DeletionLog;
-use crate::paths::is_link;
+use crate::paths::{has_link_ancestor, is_link};
 use crate::progress::Progress;
 use crate::util::{key_within, norm_key, wildcard_match};
 use rayon::prelude::*;
@@ -69,10 +69,21 @@ pub struct Filter {
     pub skip_dirs: Vec<String>,
 }
 
+fn is_catchall_pattern(pat: &str) -> bool {
+    !pat.is_empty() && pat.chars().all(|c| matches!(c, '*' | '?' | '.'))
+}
+
 impl Filter {
     /// Filtered purges only remove matching files (or empty folders), never whole trees.
     pub fn is_filtered(&self) -> bool {
         !self.include.is_empty() || self.empty_dirs
+    }
+
+    /// True if the filter is narrow enough to run inside permitted `protected` containers
+    /// (i.e. empty-dir cleanup or non-catch-all `include` patterns).
+    pub fn is_safely_filtered(&self) -> bool {
+        self.empty_dirs
+            || (!self.include.is_empty() && !self.include.iter().any(|p| is_catchall_pattern(p)))
     }
 
     fn old_enough(&self, md: &fs::Metadata, now: SystemTime) -> bool {
@@ -214,13 +225,13 @@ fn walk(dir: &Path, f: &Filter, mode: Mode, ctx: &Ctx) -> (Tally, bool) {
     let (sub, sub_all_removed) = subdirs
         .into_par_iter()
         .map(|(p, md)| {
-            if ctx.guard.is_sealed(&norm_key(&p)) {
+            if ctx.guard.is_sealed(&norm_key(&p)) || (f.empty_dirs && ctx.guard.check_delete(&p).is_err()) {
                 return (Tally::default(), false);
             }
             let old = f.old_enough(&md, ctx.now); // read before purging changes mtime
             let (mut t, empty) = walk(&p, f, mode, ctx);
             let mut removed = false;
-            if remove_dirs && old && empty {
+            if remove_dirs && old && empty && ctx.guard.check_delete(&p).is_ok() {
                 match mode {
                     Mode::Scan => removed = true,
                     Mode::Delete { .. } => {
@@ -243,9 +254,19 @@ fn walk(dir: &Path, f: &Filter, mode: Mode, ctx: &Ctx) -> (Tally, bool) {
 /// Scan or purge `root`. Folder roots are emptied (and removed only if `remove_root`);
 /// file roots are handled as a single file. Callers must run the guard check first.
 pub fn process_root(root: &Path, f: &Filter, mode: Mode, remove_root: bool, ctx: &Ctx) -> Tally {
+    if has_link_ancestor(root) {
+        return Tally::default();
+    }
     let Ok(md) = fs::symlink_metadata(root) else { return Tally::default() };
     if is_link(&md) || ctx.guard.is_sealed(&norm_key(root)) || excluded(root, &f.exclusions) {
         return Tally::default();
+    }
+    if cfg!(windows) {
+        if let Ok(canon) = fs::canonicalize(root) {
+            if ctx.guard.is_sealed(&norm_key(&canon)) {
+                return Tally::default();
+            }
+        }
     }
     if !md.is_dir() {
         return file(root, &md, f, mode, ctx).0;
@@ -399,11 +420,16 @@ mod tests {
         let t = Tmp::new("links");
         let outside = Tmp::new("links-outside");
         outside.file("precious.txt", 9);
+        outside.file("nested/deep.txt", 9);
         t.file("junk.tmp", 1);
         std::os::unix::fs::symlink(&outside.0, t.0.join("link")).unwrap();
         let del = run(&t.0, &all(), Mode::Delete { reboot_locked: false }, &Guard::default());
         assert_eq!(del.files, 1);
         assert!(outside.0.join("precious.txt").exists());
+        // Direct call to process_root through an intermediate symlink must also be blocked
+        let nested_del = run(&t.0.join("link/nested"), &all(), Mode::Delete { reboot_locked: false }, &Guard::default());
+        assert_eq!(nested_del.files, 0);
+        assert!(outside.0.join("nested/deep.txt").exists());
     }
 
     #[test]

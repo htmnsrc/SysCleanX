@@ -118,11 +118,19 @@ impl Guard {
             && (SEALED_PROFILE_DIRS.contains(&parts[3]) || parts[3].starts_with("onedrive"))
     }
 
+    fn has_parent_dir(path: &Path) -> bool {
+        path.components().any(|c| matches!(c, std::path::Component::ParentDir))
+            || path.to_string_lossy().split(['\\', '/']).any(|s| s == "..")
+    }
+
     fn base_check(&self, path: &Path) -> Result<String, String> {
-        let key = norm_key(path);
         if !path.is_absolute() {
             return Err(format!("not an absolute path: {}", path.display()));
         }
+        if Self::has_parent_dir(path) {
+            return Err(format!("path traversal is not allowed: {}", path.display()));
+        }
+        let key = norm_key(path);
         if key.starts_with("//") {
             return Err(format!("network paths are never cleaned: {}", path.display()));
         }
@@ -157,12 +165,18 @@ impl Guard {
         if !path.is_absolute() {
             return Err("Only full paths can be deleted.".into());
         }
+        if Self::has_parent_dir(path) {
+            return Err("Relative '..' path segments are not allowed.".into());
+        }
         self.manual_rule(&norm_key(path))
     }
 
     pub fn manual_rule(&self, key: &str) -> Result<Option<&'static str>, String> {
         const ROOT_FILES: &[&str] = &["pagefile.sys", "hiberfil.sys", "swapfile.sys", "dumpstack.log", "dumpstack.log.tmp", "bootmgr", "bootnxt"];
         const SYSTEM_TOP: &[&str] = &["system volume information", "recovery", "boot", "efi", "config.msi", "windows.old"];
+        if key.split(['\\', '/']).any(|s| s == "..") {
+            return Err("Relative '..' path segments are not allowed.".into());
+        }
         if key.starts_with("//") {
             return Err("Network locations can't be deleted from here.".into());
         }
@@ -213,14 +227,70 @@ impl Guard {
         Ok(None)
     }
 
-    /// Ok if the engine may purge inside `path`. `filtered` purges (name patterns,
-    /// never removing folders) may run inside protected folders; full purges may not.
-    pub fn check_purge(&self, path: &Path, filtered: bool) -> Result<(), String> {
-        if filtered {
-            self.base_check(path).map(|_| ())
-        } else {
-            self.check_delete(path)
+    /// True if `key` is one of the specific `protected` container folders where a
+    /// narrowly-filtered purge (e.g. `*.tmp`, `*.pf`, or `empty_dirs`) is permitted.
+    fn allows_filtered_purge(key: &str) -> bool {
+        const ALLOWED_SUFFIXES: &[&str] = &[
+            "/appdata/local",
+            "/appdata/roaming",
+            "/appdata/locallow",
+            "/windows/prefetch",
+        ];
+        ALLOWED_SUFFIXES.iter().any(|s| key.ends_with(s))
+    }
+
+    /// True if manual scans/tools (such as the duplicate finder) must not enter `key`.
+    pub fn blocks_manual_traversal(&self, key: &str) -> bool {
+        const SYSTEM_TOP: &[&str] = &["system volume information", "recovery", "boot", "efi", "config.msi", "windows.old"];
+        if key.starts_with("//") {
+            return true;
         }
+        if let Some(root) = &self.system_root {
+            if key_within(key, root) {
+                return true;
+            }
+        }
+        let parts: Vec<&str> = key.split('/').filter(|s| !s.is_empty()).collect();
+        if let Some(&top) = parts.get(1) {
+            if top.starts_with('$') || SYSTEM_TOP.contains(&top) {
+                return true;
+            }
+            if (top == "programdata" && parts.get(2) == Some(&"microsoft"))
+                || parts.get(2) == Some(&"windowsapps")
+            {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Ok if the engine may purge inside `path`. `filtered` purges (narrow name
+    /// patterns or empty-dir cleanup) may run inside specific `protected` container
+    /// folders like `AppData\Local` or `Windows\Prefetch`, never on OS/program/profile
+    /// roots (`C:\Windows`, `C:\Program Files`, `C:\Users\Name`) or ancestors of
+    /// protected folders.
+    pub fn check_purge(&self, path: &Path, filtered: bool) -> Result<(), String> {
+        if !filtered {
+            return self.check_delete(path);
+        }
+        let key = self.base_check(path)?;
+        if self.system_root.as_deref() == Some(key.as_str())
+            || self.program_dirs.iter().any(|d| d == &key)
+        {
+            return Err(format!("protected location: {}", path.display()));
+        }
+        let parts: Vec<&str> = key.split('/').filter(|s| !s.is_empty()).collect();
+        if parts.len() >= 2
+            && parts[0].ends_with(':')
+            && parts[1] == "users"
+            && (parts.len() <= 3 || (parts.len() == 4 && parts[3] == "appdata"))
+        {
+            return Err(format!("protected user profile folder: {}", path.display()));
+        }
+        if self.protected.iter().any(|p| key_within(p, &key)) && !Self::allows_filtered_purge(&key) {
+            return Err(format!("protected location: {}", path.display()));
+        }
+        Ok(())
     }
 }
 
@@ -270,7 +340,14 @@ mod tests {
         assert!(g.check_delete(&p("Windows\\Temp")).is_ok());
         assert!(g.check_delete(&p("Users\\Bob\\AppData\\Local")).is_err());
         assert!(g.check_purge(&p("Users\\Bob\\AppData\\Local"), true).is_ok());
+        assert!(g.check_purge(&p("Windows"), true).is_err());
+        assert!(g.check_purge(&p("Users"), true).is_err());
+        assert!(g.check_purge(&p("Users\\Bob"), true).is_err());
+        assert!(g.check_purge(&p("Users\\Bob\\AppData"), true).is_err());
         assert!(g.check_delete(&p("Users\\Bob\\AppData\\Local\\Temp")).is_ok());
+        assert!(g.check_delete(&p("Users\\Bob\\AppData\\Local\\Temp\\..\\..\\..\\..\\Windows\\System32")).is_err());
+        assert!(g.check_delete(Path::new(if cfg!(windows) { "C:\\\\Windows\\\\System32" } else { "//c//windows//system32" })).is_err());
+        assert!(g.manual_rule("c:/users/bob/appdata/local/../../documents").is_err());
         assert!(g.check_delete(Path::new("relative/path")).is_err());
         if cfg!(windows) {
             assert!(g.check_delete(&p("Users\\Bob")).is_err());

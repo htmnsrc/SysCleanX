@@ -1,30 +1,41 @@
 //! Turn a target into concrete folders/files on this machine.
 
-use crate::paths::{dedupe, drop_nested, is_link, join_rel, resolve};
+use crate::paths::{dedupe, drop_nested, has_link_ancestor, is_link, join_rel, resolve};
 use crate::targets::{Target, CHROMIUM_CACHE, CHROMIUM_ROOT_CACHE};
 use crate::util::{expand_env, key_within, norm_key};
 use std::collections::HashSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+fn is_real_file(p: &Path) -> bool {
+    fs::symlink_metadata(p).is_ok_and(|m| m.is_file() && !is_link(&m))
+}
+
+fn is_real_dir(p: &Path) -> bool {
+    fs::symlink_metadata(p).is_ok_and(|m| m.is_dir() && !is_link(&m))
+}
+
 fn exists(p: &Path) -> bool {
-    fs::symlink_metadata(p).map(|m| !is_link(&m)).unwrap_or(false)
+    !has_link_ancestor(p) && fs::symlink_metadata(p).is_ok_and(|m| !is_link(&m))
 }
 
 /// Profile folders inside a Chromium "User Data" folder (`Default`, `Profile 1`, ...).
 /// Browsers like Opera keep the profile directly in the root.
 pub fn chromium_profiles(user_data: &Path) -> Vec<PathBuf> {
+    if has_link_ancestor(user_data) {
+        return Vec::new();
+    }
     let mut out = Vec::new();
     if let Ok(rd) = fs::read_dir(user_data) {
         for e in rd.flatten() {
             let Ok(md) = e.metadata() else { continue };
-            if md.is_dir() && !is_link(&md) && e.path().join("Preferences").is_file() {
+            if md.is_dir() && !is_link(&md) && is_real_file(&e.path().join("Preferences")) {
                 out.push(e.path());
             }
         }
     }
-    let root_is_profile = user_data.join("Preferences").is_file()
-        || (out.is_empty() && CHROMIUM_CACHE.iter().any(|s| join_rel(user_data, s).is_dir()));
+    let root_is_profile = is_real_file(&user_data.join("Preferences"))
+        || (out.is_empty() && CHROMIUM_CACHE.iter().any(|s| is_real_dir(&join_rel(user_data, s))));
     if root_is_profile {
         out.push(user_data.to_path_buf());
     }
@@ -68,7 +79,7 @@ const SKIP_TOP: &[&str] = &["packages", "temp", "programs", "crashdumps"];
 
 /// A `Cache` folder is only treated as a Chromium HTTP cache if it looks like one.
 fn is_http_cache(p: &Path) -> bool {
-    p.join("Cache_Data").is_dir() || p.join("index").is_file() || p.join("data_0").is_file()
+    is_real_dir(&p.join("Cache_Data")) || is_real_file(&p.join("index")) || is_real_file(&p.join("data_0"))
 }
 
 fn app_cache_items(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -82,6 +93,9 @@ fn app_cache_items(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 fn scan_app_dir(dir: &Path, depth: u32, out: &mut Vec<PathBuf>) {
+    if depth == 0 && has_link_ancestor(dir) {
+        return;
+    }
     let Ok(rd) = fs::read_dir(dir) else { return };
     let mut names = HashSet::new();
     let mut subdirs = Vec::new();
@@ -143,7 +157,7 @@ pub fn app_cache_roots() -> Vec<PathBuf> {
         .iter()
         .filter_map(|s| expand_env(s))
         .map(PathBuf::from)
-        .filter(|p| p.is_dir())
+        .filter(|p| !has_link_ancestor(p) && is_real_dir(p))
         .collect()
 }
 

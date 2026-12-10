@@ -22,24 +22,54 @@ pub fn is_link(md: &fs::Metadata) -> bool {
     false
 }
 
-/// Split a path string on both separators into an absolute base and components.
-fn split_spec(spec: &str) -> Option<(PathBuf, Vec<&str>)> {
-    let parts: Vec<&str> = spec.split(['\\', '/']).filter(|s| !s.is_empty()).collect();
-    if spec.starts_with('/') && !cfg!(windows) {
-        return Some((PathBuf::from("/"), parts));
+/// True if `path` or any of its existing ancestor directories (excluding drive roots
+/// and macOS system root symlinks like `/var`, `/tmp`, `/etc`) is a symlink or junction.
+pub fn has_link_ancestor(path: &Path) -> bool {
+    let mut cur = PathBuf::new();
+    for comp in path.components() {
+        cur.push(comp);
+        if matches!(comp, std::path::Component::Prefix(_) | std::path::Component::RootDir) {
+            continue;
+        }
+        #[cfg(target_os = "macos")]
+        if matches!(cur.to_str(), Some("/var" | "/tmp" | "/etc")) {
+            continue;
+        }
+        if let Ok(md) = fs::symlink_metadata(&cur) {
+            if is_link(&md) {
+                return true;
+            }
+        }
     }
-    let first = *parts.first()?;
+    false
+}
+
+/// Split a path string on both separators into an absolute base and components.
+/// Rejects `..` traversal components and drops `.`.
+fn split_spec(spec: &str) -> Option<(PathBuf, Vec<&str>)> {
+    let raw: Vec<&str> = spec.split(['\\', '/']).filter(|s| !s.is_empty() && *s != ".").collect();
+    if raw.contains(&"..") {
+        return None;
+    }
+    if spec.starts_with('/') && !cfg!(windows) {
+        return Some((PathBuf::from("/"), raw));
+    }
+    let first = *raw.first()?;
     if first.len() == 2 && first.ends_with(':') && first.as_bytes()[0].is_ascii_alphabetic() {
-        return Some((PathBuf::from(format!("{first}\\")), parts[1..].to_vec()));
+        return Some((PathBuf::from(format!("{first}\\")), raw[1..].to_vec()));
     }
     None
 }
 
-/// Expand env vars and wildcards. Only existing paths are returned. Wildcards never
-/// match through symlinks/junctions. Results are deduplicated case-insensitively.
+/// Expand env vars and wildcards. Only existing paths are returned. Neither wildcards
+/// nor literal components ever traverse symlinks/junctions. Results are deduplicated
+/// case-insensitively.
 pub fn resolve(spec: &str) -> Vec<PathBuf> {
     let Some(expanded) = expand_env(spec) else { return Vec::new() };
     let Some((base, parts)) = split_spec(&expanded) else { return Vec::new() };
+    if has_link_ancestor(&base) {
+        return Vec::new();
+    }
     let mut current = vec![base];
     for (i, part) in parts.iter().enumerate() {
         let last = i == parts.len() - 1;
@@ -60,7 +90,12 @@ pub fn resolve(spec: &str) -> Vec<PathBuf> {
                     next.push(e.path());
                 }
             } else {
-                next.push(dir.join(part));
+                let candidate = dir.join(part);
+                if let Ok(md) = fs::symlink_metadata(&candidate) {
+                    if !is_link(&md) && (last || md.is_dir()) {
+                        next.push(candidate);
+                    }
+                }
             }
         }
         current = next;
@@ -68,7 +103,12 @@ pub fn resolve(spec: &str) -> Vec<PathBuf> {
             break;
         }
     }
-    dedupe(current.into_iter().filter(|p| fs::symlink_metadata(p).is_ok()).collect())
+    dedupe(
+        current
+            .into_iter()
+            .filter(|p| fs::symlink_metadata(p).is_ok_and(|m| !is_link(&m)))
+            .collect(),
+    )
 }
 
 pub fn dedupe(paths: Vec<PathBuf>) -> Vec<PathBuf> {
@@ -141,6 +181,10 @@ mod tests {
         let found = resolve(&format!("{}/*/Cache", tmp.display()));
         assert_eq!(found.len(), 2, "{found:?}"); // real + outside, never via link
         assert!(found.iter().all(|p| !p.starts_with(tmp.join("link"))));
+        // Literal intermediate symlink components must also be blocked
+        assert!(resolve(&format!("{}/link/Cache", tmp.display())).is_empty());
+        assert!(has_link_ancestor(&tmp.join("link/Cache")));
+        assert!(!has_link_ancestor(&tmp.join("real/Cache")));
         let _ = fs::remove_dir_all(&tmp);
     }
 }

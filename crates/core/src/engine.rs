@@ -162,11 +162,14 @@ impl Engine {
         progress.set_total(ids.len());
         ids.par_iter()
             .filter_map(|id| self.target(id))
-            .map(|t| {
+            .filter_map(|t| {
+                if progress.is_cancelled() {
+                    return None;
+                }
                 progress.set_label(format!("Scanning {}", t.name));
                 let s = self.scan_one(t, &resolved, &claimed, &user_excl, &running, &log, now, progress);
                 progress.step();
-                s
+                Some(s)
             })
             .collect()
     }
@@ -205,7 +208,7 @@ impl Engine {
         let items = resolved.get(&t.id).map(Vec::as_slice).unwrap_or(&[]);
         let scans: Vec<(String, Tally)> = items
             .par_iter()
-            .filter(|p| self.guard.check_purge(p, f.is_filtered()).is_ok())
+            .filter(|p| self.guard.check_purge(p, f.is_safely_filtered()).is_ok())
             .map(|p| (p.display().to_string(), process_root(p, &f, Mode::Scan, t.remove_root, &ctx)))
             .collect();
         for (path, tally) in scans {
@@ -263,7 +266,7 @@ impl Engine {
                         let ctx = Ctx { guard: &self.guard, progress, log, now: SystemTime::now() };
                         let mut tally = Tally::default();
                         for item in resolved.get(&t.id).map(Vec::as_slice).unwrap_or(&[]) {
-                            match self.guard.check_purge(item, f.is_filtered()) {
+                            match self.guard.check_purge(item, f.is_safely_filtered()) {
                                 Ok(()) => tally += process_root(item, &f, mode, t.remove_root, &ctx),
                                 Err(e) => log.skipped(item, &e),
                             }

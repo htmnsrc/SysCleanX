@@ -66,16 +66,66 @@ pub fn has_wildcard(s: &str) -> bool {
 }
 
 /// Normalized comparison key for a path: lowercase, forward slashes, no verbatim
-/// prefix, no trailing separator. Windows paths are case-insensitive.
+/// prefix, collapsed `.` / `..` / duplicate separators, no trailing separator.
+/// Windows paths are case-insensitive.
 pub fn norm_key(path: &Path) -> String {
     let mut s = path.to_string_lossy().replace('\\', "/").to_lowercase();
-    if let Some(rest) = s.strip_prefix("//?/") {
+    let mut unc = false;
+    if let Some(rest) = s.strip_prefix("//?/unc/") {
+        s = format!("//{rest}");
+        unc = true;
+    } else if let Some(rest) = s.strip_prefix("//?/") {
         s = rest.to_string();
+    } else if s.starts_with("//") {
+        unc = true;
     }
-    while s.len() > 1 && s.ends_with('/') && !s.ends_with(":/") {
-        s.pop();
+
+    let mut parts: Vec<&str> = Vec::new();
+    let mut prefix = String::new();
+    let mut rest = s.as_str();
+
+    if unc {
+        prefix.push_str("//");
+        rest = rest.trim_start_matches('/');
+    } else if rest.len() >= 2 && rest.as_bytes()[0].is_ascii_alphabetic() && rest.as_bytes()[1] == b':' {
+        prefix.push_str(&rest[..2]);
+        rest = &rest[2..];
+        if rest.starts_with('/') {
+            prefix.push('/');
+        }
+    } else if rest.starts_with('/') {
+        prefix.push('/');
     }
-    s
+
+    for seg in rest.split('/') {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                if unc {
+                    if parts.len() > 2 {
+                        parts.pop();
+                    }
+                } else if !prefix.is_empty() {
+                    parts.pop();
+                } else if parts.last().is_some_and(|&p| p != "..") {
+                    parts.pop();
+                } else {
+                    parts.push("..");
+                }
+            }
+            _ => parts.push(seg),
+        }
+    }
+
+    if prefix.is_empty() {
+        parts.join("/")
+    } else if prefix.ends_with('/') {
+        format!("{prefix}{}", parts.join("/"))
+    } else if parts.is_empty() {
+        prefix
+    } else {
+        format!("{prefix}/{}", parts.join("/"))
+    }
 }
 
 /// True if `key` equals `base` or lies inside it (both normalized keys).
@@ -109,8 +159,11 @@ pub fn base64(data: &[u8]) -> String {
     out
 }
 
+const EXE_EXTS: &[&str] = &[".exe", ".cmd", ".bat", ".com", ".vbs", ".msi", ".ps1", ".msc"];
+
 /// Split a command line into (program, raw argument string).
-/// Handles `"C:\x y\a.exe" /S`, `C:\x y\a.exe /S` (unquoted path with spaces) and `prog args`.
+/// Handles `"C:\x y\a.exe" /S`, `C:\x y\a.exe /S` (unquoted path with spaces, including
+/// `.cmd`/`.bat`/extensionless files on disk) and `prog args`.
 pub fn split_command(cmd: &str) -> (String, String) {
     let cmd = cmd.trim();
     if let Some(rest) = cmd.strip_prefix('"') {
@@ -119,19 +172,77 @@ pub fn split_command(cmd: &str) -> (String, String) {
         }
         return (rest.to_string(), String::new());
     }
+    // For unquoted absolute paths containing spaces, probe whitespace boundaries on disk
+    // (like CreateProcess) so `.cmd`, `.bat`, `.vbs`, or extensionless binaries work too.
+    let bytes = cmd.as_bytes();
+    let looks_abs = (bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && matches!(bytes[2], b'\\' | b'/'))
+        || cmd.starts_with("\\\\")
+        || cmd.starts_with('/');
+    if looks_abs && cmd.contains(char::is_whitespace) {
+        for (i, ch) in cmd.char_indices() {
+            if ch.is_whitespace() {
+                let cand = &cmd[..i];
+                if Path::new(cand).is_file() {
+                    return (cand.to_string(), cmd[i..].trim().to_string());
+                }
+            }
+        }
+        if Path::new(cmd).is_file() {
+            return (cmd.to_string(), String::new());
+        }
+    }
     // ASCII lowercasing keeps byte offsets identical to `cmd` (full Unicode lowercasing can
     // change lengths, e.g. "İ", which would make the slice below panic).
     let lower = cmd.to_ascii_lowercase();
-    if let Some(idx) = lower.find(".exe") {
-        let end = idx + 4;
-        if end == cmd.len() || cmd[end..].starts_with(' ') {
-            return (cmd[..end].to_string(), cmd[end..].trim().to_string());
+    let mut best_end: Option<usize> = None;
+    for ext in EXE_EXTS {
+        for (idx, _) in lower.match_indices(ext) {
+            let end = idx + ext.len();
+            if end == cmd.len() || cmd[end..].starts_with(char::is_whitespace) {
+                best_end = Some(best_end.map_or(end, |prev| prev.min(end)));
+                break;
+            }
         }
+    }
+    if let Some(end) = best_end {
+        return (cmd[..end].to_string(), cmd[end..].trim().to_string());
     }
     match cmd.split_once(char::is_whitespace) {
         Some((p, a)) => (p.to_string(), a.trim().to_string()),
         None => (cmd.to_string(), String::new()),
     }
+}
+
+/// Expand `%VAR%` references whose environment variables exist and are non-empty,
+/// leaving any unknown `%...%` tokens intact (useful for command argument strings).
+pub fn expand_known_env(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(start) = rest.find('%') {
+        out.push_str(&rest[..start]);
+        let after = &rest[start + 1..];
+        let Some(end) = after.find('%') else {
+            out.push('%');
+            rest = after;
+            break;
+        };
+        let name = &after[..end];
+        if name.is_empty() || name.chars().any(char::is_whitespace) {
+            out.push('%');
+            rest = after;
+            continue;
+        }
+        if let Some(value) = std::env::var(name).ok().filter(|v| !v.trim().is_empty()) {
+            out.push_str(value.trim_end_matches(['\\', '/']));
+        } else {
+            out.push('%');
+            out.push_str(name);
+            out.push('%');
+        }
+        rest = &after[end + 1..];
+    }
+    out.push_str(rest);
+    out
 }
 
 /// Expand `%VAR%` references. Returns `None` if any variable is missing or empty,
@@ -194,6 +305,13 @@ mod tests {
         assert_eq!(norm_key(Path::new("C:\\Windows\\")), "c:/windows");
         assert_eq!(norm_key(Path::new("\\\\?\\C:\\Temp")), "c:/temp");
         assert_eq!(norm_key(Path::new("C:\\")), "c:/");
+        assert_eq!(norm_key(Path::new("C:\\\\Windows\\\\System32")), "c:/windows/system32");
+        assert_eq!(
+            norm_key(Path::new("C:\\Users\\Bob\\AppData\\Local\\Temp\\..\\..\\..\\..\\Windows\\System32")),
+            "c:/windows/system32"
+        );
+        assert_eq!(norm_key(Path::new("C:\\Windows\\..\\..\\..")), "c:/");
+        assert_eq!(norm_key(Path::new("\\\\?\\UNC\\Server\\Share\\a\\..\\b")), "//server/share/b");
         assert!(key_within("c:/windows/temp", "c:/windows"));
         assert!(!key_within("c:/windowsold", "c:/windows"));
         assert!(key_within("c:/x", "c:/"));
@@ -221,6 +339,21 @@ mod tests {
             split_command("RunDll32 C:\\x.dll,Uninstall"),
             ("RunDll32".into(), "C:\\x.dll,Uninstall".into())
         );
+        assert_eq!(
+            split_command(r"C:\Program Files\My App\uninstall.cmd /quiet"),
+            (r"C:\Program Files\My App\uninstall.cmd".into(), "/quiet".into())
+        );
+        assert_eq!(
+            split_command(r"C:\Program Files\My App\cleanup.bat"),
+            (r"C:\Program Files\My App\cleanup.bat".into(), String::new())
+        );
+        let tmp = std::env::temp_dir().join(format!("scx split test {}", std::process::id()));
+        std::fs::create_dir_all(&tmp).unwrap();
+        let tool = tmp.join("my tool");
+        std::fs::write(&tool, b"").unwrap();
+        let cmdline = format!("{} --flag 1", tool.display());
+        assert_eq!(split_command(&cmdline), (tool.display().to_string(), "--flag 1".into()));
+        let _ = std::fs::remove_dir_all(&tmp);
     }
 
     #[test]
@@ -229,6 +362,7 @@ mod tests {
         assert_eq!(expand_env("%SCX_TEST_VAR%/x").as_deref(), Some("/tmp/base/x"));
         assert_eq!(expand_env("%SCX_MISSING_VAR%/x"), None);
         assert_eq!(expand_env("plain"), Some("plain".into()));
+        assert_eq!(expand_known_env("\"%SCX_TEST_VAR%\\a.dll\" %NO_SUCH%"), "\"/tmp/base\\a.dll\" %NO_SUCH%");
     }
 
     #[test]
