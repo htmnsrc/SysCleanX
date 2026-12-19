@@ -17,6 +17,7 @@ enum Page {
     Apps,
     Startup,
     Services,
+    Debloat,
     Tools,
     Settings,
 }
@@ -26,12 +27,13 @@ const NAV: &[(Page, Icon, &str)] = &[
     (Page::Apps, Icon::Apps, "Apps"),
     (Page::Startup, Icon::Startup, "Startup"),
     (Page::Services, Icon::Services, "Services"),
+    (Page::Debloat, Icon::Debloat, "Debloat"),
     (Page::Tools, Icon::Tools, "Tools"),
     (Page::Settings, Icon::Settings, "Settings"),
 ];
 
-const APPS_TABS: &[&str] = &["Programs", "Store apps"];
 const SERVICES_TABS: &[&str] = &["Optimize", "All services"];
+const DEBLOAT_TABS: &[&str] = &["All", "Tweaks", "Store apps"];
 const TOOLS_TABS: &[&str] = &["Repair", "Disk usage", "Duplicates"];
 const NAV_H: f32 = 34.0;
 
@@ -39,8 +41,8 @@ pub struct SysCleanXApp {
     shared: Shared,
     logo: Option<egui::TextureHandle>,
     page: Page,
-    apps_tab: usize,
     services_tab: usize,
+    debloat_tab: usize,
     tools_tab: usize,
     page_changed_at: f64,
     cleaner: Cleaner,
@@ -79,8 +81,8 @@ impl SysCleanXApp {
             shared,
             logo,
             page: Page::Clean,
-            apps_tab: 0,
             services_tab: 0,
+            debloat_tab: 0,
             tools_tab: 0,
             page_changed_at: -10.0,
             uninstaller: Uninstaller::new(),
@@ -122,7 +124,9 @@ impl SysCleanXApp {
         if let Ok(name) = std::env::var("SYSCLEANX_PAGE") {
             let (page, tab) = match name.to_lowercase().as_str() {
                 "apps" | "programs" => (Page::Apps, 0),
-                "store" | "debloat" => (Page::Apps, 1),
+                "store" | "debloat" => (Page::Debloat, 0),
+                "debloat-tweaks" => (Page::Debloat, 1),
+                "debloat-apps" => (Page::Debloat, 2),
                 "startup" => (Page::Startup, 0),
                 "services" => (Page::Services, 0),
                 "services-all" => (Page::Services, 1),
@@ -133,8 +137,8 @@ impl SysCleanXApp {
                 _ => (Page::Clean, 0),
             };
             self.page = page;
-            self.apps_tab = if page == Page::Apps { tab } else { 0 };
             self.services_tab = if page == Page::Services { tab } else { 0 };
+            self.debloat_tab = if page == Page::Debloat { tab } else { 0 };
             self.tools_tab = if page == Page::Tools { tab } else { 0 };
         }
     }
@@ -149,18 +153,32 @@ impl SysCleanXApp {
     fn sidebar(&mut self, ui: &mut egui::Ui) {
         let p = self.shared.pal;
         let ctx = ui.ctx().clone();
-        ui.horizontal(|ui| {
-            ui.add_space(10.0);
-            if let Some(tex) = &self.logo {
-                ui.add(egui::Image::new((tex.id(), Vec2::splat(22.0))).corner_radius(5));
-                ui.add_space(2.0);
+        let short_ver = {
+            let mut parts = env!("CARGO_PKG_VERSION").split('.');
+            match (parts.next(), parts.next()) {
+                (Some(maj), Some(min)) => format!("v{maj}.{min}"),
+                _ => format!("v{}", env!("CARGO_PKG_VERSION")),
             }
-            ui.label(RichText::new("SysCleanX").font(semibold(16.0)).color(p.text));
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.add_space(8.0);
-                ui.label(RichText::new("2.1").font(mono(11.0)).color(p.faint));
-            });
-        });
+        };
+        let (brand_rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width(), 24.0), Sense::hover());
+        if ui.is_rect_visible(brand_rect) {
+            let mut x = brand_rect.left() + 10.0;
+            let cy = brand_rect.center().y;
+            if let Some(tex) = &self.logo {
+                let img_r = Rect::from_min_size(Pos2::new(x, cy - 11.0), Vec2::splat(22.0));
+                ui.put(img_r, egui::Image::new((tex.id(), Vec2::splat(22.0))).corner_radius(5));
+                x += 22.0 + 9.0;
+            }
+            let name_g = ui.painter().layout_no_wrap("SysCleanX".to_owned(), semibold(16.0), p.text);
+            let name_pos = Pos2::new(x, cy - name_g.size().y * 0.5);
+            let name_w = name_g.size().x;
+            let name_bottom = name_pos.y + name_g.size().y;
+            ui.painter().galley(name_pos, name_g, p.text);
+
+            let ver_g = ui.painter().layout_no_wrap(short_ver, mono(10.5), p.muted);
+            let ver_pos = Pos2::new(x + name_w + 2.0, name_bottom - ver_g.size().y - 1.5);
+            ui.painter().galley(ver_pos, ver_g, p.muted);
+        }
         ui.add_space(20.0);
 
         // Quiet surface-step highlight slides cleanly behind the active navigation row.
@@ -272,19 +290,14 @@ impl SysCleanXApp {
         match self.page {
             Page::Clean => self.cleaner.ui(ui, &mut self.shared),
             Page::Apps => {
-                let sub = if self.apps_tab == 0 {
-                    "Uninstall programs together with leftover folders and registry keys"
-                } else {
-                    "Remove preinstalled Store apps and toggle reversible Windows settings"
-                };
-                let mut tab = self.apps_tab;
-                theme::page_title(ui, &p, "Apps", sub, |ui| tab = self.tabs(ui, "apps-tabs", APPS_TABS, tab));
-                self.apps_tab = tab;
-                if self.apps_tab == 0 {
-                    self.uninstaller.ui(ui, &mut self.shared);
-                } else {
-                    self.debloat.ui(ui, &mut self.shared);
-                }
+                theme::page_title(
+                    ui,
+                    &p,
+                    "Apps",
+                    "Uninstall programs together with leftover folders and registry keys",
+                    |_| {},
+                );
+                self.uninstaller.ui(ui, &mut self.shared);
             }
             Page::Startup => {
                 theme::page_title(ui, &p, "Startup", "Control what launches with Windows — every change is reversible", |_| {});
@@ -300,6 +313,17 @@ impl SysCleanXApp {
                 theme::page_title(ui, &p, "Services", sub, |ui| tab = self.tabs(ui, "services-tabs", SERVICES_TABS, tab));
                 self.services_tab = tab;
                 self.services.ui(ui, &mut self.shared, &mut self.services_tab);
+            }
+            Page::Debloat => {
+                let sub = match self.debloat_tab {
+                    1 => "Toggle 30 reversible Windows AI, privacy, gaming, and Explorer settings",
+                    2 => "Remove preinstalled Microsoft Store and built-in apps with safety locks",
+                    _ => "Toggle reversible Windows settings and remove preinstalled Store apps",
+                };
+                let mut tab = self.debloat_tab;
+                theme::page_title(ui, &p, "Debloat", sub, |ui| tab = self.tabs(ui, "debloat-tabs", DEBLOAT_TABS, tab));
+                self.debloat_tab = tab;
+                self.debloat.ui(ui, &mut self.shared, self.debloat_tab);
             }
             Page::Tools => {
                 let sub = match self.tools_tab {

@@ -45,11 +45,14 @@ pub struct Palette {
     pub accent: Color32,
     /// High-contrast text drawn on top of `accent`.
     pub on_accent: Color32,
-    /// Toned semantic colors.
+    /// Toned semantic & indicator dot colors (no purple/blue-violet).
     pub green: Color32,
-    pub blue: Color32,
     pub amber: Color32,
     pub red: Color32,
+    /// Tonal monochrome-to-warm indicator dot gradient (Safe -> Mid/Optional -> Expert/Caution).
+    pub dot_safe: Color32,
+    pub dot_mid: Color32,
+    pub dot_high: Color32,
 }
 
 const fn rgb(r: u8, g: u8, b: u8) -> Color32 {
@@ -57,13 +60,13 @@ const fn rgb(r: u8, g: u8, b: u8) -> Color32 {
 }
 
 /// Curated restrained accent swatches: (name, dark-mode color, light-mode color).
-/// Index 0 (Cobalt) is the default — matches SysCleanX's machined steel-blue world.
+/// Index 0 (Monochrome) is the default — crisp white on dark, obsidian on light.
 pub const ACCENTS: &[(&str, Color32, Color32)] = &[
-    ("Cobalt", rgb(0x5c, 0x8d, 0xf6), rgb(0x25, 0x63, 0xeb)),
+    ("Monochrome", rgb(0xed, 0xed, 0xed), rgb(0x18, 0x18, 0x1b)),
+    ("Silver", rgb(0xa1, 0xa1, 0xaa), rgb(0x52, 0x52, 0x5b)),
     ("Teal", rgb(0x2f, 0xb7, 0xa3), rgb(0x0f, 0x8f, 0x7f)),
     ("Emerald", rgb(0x4c, 0xc3, 0x8a), rgb(0x16, 0xa3, 0x4a)),
     ("Amber", rgb(0xe5, 0xa9, 0x3c), rgb(0xb4, 0x53, 0x09)),
-    ("Slate", rgb(0xa1, 0xa1, 0xaa), rgb(0x3f, 0x3f, 0x46)),
 ];
 
 fn luminance(c: Color32) -> f32 {
@@ -96,9 +99,11 @@ pub fn palette(light: bool, accent: usize) -> Palette {
             accent,
             on_accent,
             green: rgb(0x16, 0xa3, 0x4a),
-            blue: rgb(0x25, 0x63, 0xeb),
-            amber: rgb(0xb4, 0x53, 0x09),
+            amber: rgb(0xd9, 0x6b, 0x16),
             red: rgb(0xdc, 0x26, 0x26),
+            dot_safe: rgb(0x18, 0x18, 0x1b),
+            dot_mid: rgb(0x16, 0xa3, 0x4a),
+            dot_high: rgb(0xd9, 0x6b, 0x16),
         }
     } else {
         Palette {
@@ -121,9 +126,11 @@ pub fn palette(light: bool, accent: usize) -> Palette {
             accent,
             on_accent,
             green: rgb(0x4c, 0xc3, 0x8a),
-            blue: rgb(0x5c, 0x8d, 0xf6),
-            amber: rgb(0xe5, 0xa9, 0x3c),
+            amber: rgb(0xf0, 0x90, 0x35),
             red: rgb(0xe5, 0x48, 0x4d),
+            dot_safe: rgb(0xed, 0xed, 0xed),
+            dot_mid: rgb(0x4c, 0xc3, 0x8a),
+            dot_high: rgb(0xf0, 0x90, 0x35),
         }
     }
 }
@@ -367,9 +374,9 @@ pub fn lock_badge(ui: &mut Ui, text: &str, color: Color32) -> Response {
 
 pub fn level_color(p: &Palette, level: Level) -> Color32 {
     match level {
-        Level::Safe => p.green,
-        Level::Recommended => p.blue,
-        Level::Expert => p.amber,
+        Level::Safe => p.dot_safe,
+        Level::Recommended => p.dot_mid,
+        Level::Expert => p.dot_high,
     }
 }
 
@@ -636,7 +643,7 @@ pub fn toggle(ui: &mut Ui, p: &Palette, on: &mut bool, enabled: bool) -> Respons
         let track = off_track.lerp_to_gamma(p.accent, t).gamma_multiply(a);
         ui.painter().rect_filled(rect, 9, track);
         let x = egui::lerp(rect.left() + 9.0..=rect.right() - 9.0, t);
-        let knob = if t > 0.5 { p.on_accent } else { Color32::WHITE };
+        let knob = Color32::WHITE.lerp_to_gamma(p.on_accent, t);
         ui.painter().circle_filled(Pos2::new(x, rect.center().y), 6.5, knob.gamma_multiply(a));
     }
     if enabled {

@@ -25,9 +25,9 @@ struct RunResult {
 
 fn risk_color(p: &Palette, risk: RiskLevel) -> Color32 {
     match risk {
-        RiskLevel::Safe => p.green,
-        RiskLevel::Moderate => p.blue,
-        RiskLevel::Aggressive => p.amber,
+        RiskLevel::Safe => p.dot_safe,
+        RiskLevel::Moderate => p.dot_mid,
+        RiskLevel::Aggressive => p.dot_high,
         RiskLevel::Critical => p.red,
     }
 }
@@ -274,7 +274,7 @@ impl Debloat {
         }));
     }
 
-    pub fn ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
+    pub fn ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared, tab: usize) {
         let ctx = ui.ctx().clone();
         let p = shared.pal;
 
@@ -432,6 +432,9 @@ impl Debloat {
         };
         let scroll_h = (ui.available_height() - log_drawer_h - if has_log { 8.0 } else { 0.0 }).max(200.0);
 
+        let show_tweaks = tab == 0 || tab == 1;
+        let show_apps = tab == 0 || tab == 2;
+
         egui::ScrollArea::vertical()
             .id_salt("debloat-main-scroll")
             .auto_shrink([false; 2])
@@ -440,6 +443,7 @@ impl Debloat {
                 // ================================================================
                 // Section 1: Windows Settings Tweaks (30 reversible tweaks)
                 // ================================================================
+                if show_tweaks {
                 card(&p).inner_margin(Margin::symmetric(12, 10)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     let mut tw_state = CollapsingState::load_with_default_open(&ctx, Id::unique("debloat-tweaks-card"), true);
@@ -551,12 +555,16 @@ impl Debloat {
                         ui.add_space(4.0);
                     });
                 });
+                }
 
-                ui.add_space(12.0);
+                if show_tweaks && show_apps {
+                    ui.add_space(12.0);
+                }
 
                 // ================================================================
                 // Section 2: Microsoft Store Apps
                 // ================================================================
+                if show_apps {
                 card(&p).inner_margin(Margin::symmetric(12, 10)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     let groups: &[Category] = if self.show_all_apps {
@@ -654,6 +662,7 @@ impl Debloat {
                         ui.label(muted(&p, "No removable Store apps were found on this platform."));
                     }
                 });
+                }
                 ui.add_space(10.0);
             });
 

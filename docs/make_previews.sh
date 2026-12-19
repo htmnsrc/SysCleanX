@@ -23,7 +23,7 @@ shot() { # shot <name> <page> [settings-json] [extra env...]
 
 shot clean clean ""
 shot clean-details clean "" SYSCLEANX_DEMO_OPEN=1
-shot clean-light clean '{"light_theme": true, "accent": 1}'
+shot clean-light clean '{"light_theme": true, "accent": 0}'
 shot apps apps ""
 shot store store ""
 shot startup startup ""

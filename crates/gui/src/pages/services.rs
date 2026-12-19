@@ -118,9 +118,9 @@ pub struct ServicesPage {
 
 fn safety_color(p: &Palette, level: SafetyLevel) -> Color32 {
     match level {
-        SafetyLevel::Safe => p.green,
-        SafetyLevel::Conditional => p.blue,
-        SafetyLevel::Caution => p.amber,
+        SafetyLevel::Safe => p.dot_safe,
+        SafetyLevel::Conditional => p.dot_mid,
+        SafetyLevel::Caution => p.dot_high,
         SafetyLevel::Critical => p.red,
     }
 }
@@ -626,10 +626,10 @@ impl ServicesPage {
             ui.label(RichText::new("What to optimize").font(semibold(13.5)).color(p.secondary));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.label(RichText::new("Optional").size(12.0).color(p.muted));
-                dot(ui, p.blue);
+                dot(ui, p.dot_mid);
                 ui.add_space(8.0);
                 ui.label(RichText::new("Safe").size(12.0).color(p.muted));
-                dot(ui, p.green);
+                dot(ui, p.dot_safe);
             });
         });
         ui.add_space(6.0);

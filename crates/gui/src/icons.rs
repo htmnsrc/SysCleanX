@@ -12,6 +12,7 @@ pub enum Icon {
     Apps,
     Startup,
     Services,
+    Debloat,
     Tools,
     Settings,
     Search,
@@ -95,6 +96,12 @@ pub fn paint(painter: &egui::Painter, rect: Rect, icon: Icon, color: Color32) {
                 }
                 painter.circle_stroke(Pos2::new(cx, cy), r, st);
             }
+        }
+        Icon::Debloat => {
+            // Minimalist trim/declutter mark: clean rounded frame with crisp horizontal cut & corner lift.
+            let body = Rect::from_min_max(p(-0.62, -0.58), p(0.62, 0.62));
+            painter.rect_stroke(body, CornerRadius::same(3), st, StrokeKind::Inside);
+            painter.line_segment([p(-0.28, 0.02), p(0.28, 0.02)], st);
         }
         Icon::Tools => {
             // Clean wrench / diagnostic caliper silhouette.
