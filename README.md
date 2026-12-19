@@ -6,7 +6,8 @@
 
 **A fast, lightweight and safety-first PC cleaner for Windows 10 & 11.**
 
-[![Download](https://img.shields.io/github/v/release/htmnsrc/SysCleanX?label=download&color=5c8df6)](https://github.com/htmnsrc/SysCleanX/releases/latest)
+[![Website](https://img.shields.io/badge/website-syscleanx.web.app-18181b)](https://syscleanx.web.app)
+[![Download](https://img.shields.io/github/v/release/htmnsrc/SysCleanX?label=download&color=242428)](https://github.com/htmnsrc/SysCleanX/releases/latest)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![Built with Rust](https://img.shields.io/badge/built%20with-Rust-b7410e)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -15,7 +16,7 @@
 
 </div>
 
-SysCleanX finds and removes junk files, uninstalls programs together with the leftovers they leave
+[SysCleanX](https://syscleanx.web.app) finds and removes junk files, uninstalls programs together with the leftovers they leave
 behind, controls what starts with Windows, optimizes background services, removes preinstalled bloat and
 repairs broken leftovers. It is a lightweight native app (~3.3 MB installer): no runtime to install, no
 background service, no telemetry, and it starts instantly.
