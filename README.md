@@ -79,7 +79,7 @@ its shortcuts and registry entries, then asks whether to also delete your settin
 Silent install and uninstall for scripted deployments:
 
 ```bat
-SysCleanX-Setup-2.1.0.exe /S
+SysCleanX-Setup-2.1.1.exe /S
 "C:\Program Files\SysCleanX\Uninstall.exe" /S
 ```
 
@@ -108,7 +108,7 @@ Settings are stored in your user profile either way.
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/apps.png" alt="Apps page"/><br/><b>Apps → Programs</b>: complete uninstaller</td>
-    <td align="center"><img src="docs/screenshots/store.png" alt="Store apps page"/><br/><b>Apps → Store apps</b>: remove preinstalled bloat</td>
+    <td align="center"><img src="docs/screenshots/store.png" alt="Debloat page"/><br/><b>Debloat</b>: Windows tweaks &amp; preinstalled Store apps</td>
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/startup.png" alt="Startup page"/><br/><b>Startup</b>: reversible, Task Manager compatible</td>
@@ -605,6 +605,12 @@ No. SysCleanX targets 64-bit Windows 10 and 11.
 SysCleanX 1.x (Python) is in the git history of this repository. Version 2.0 replaces it completely.
 
 ## What's new
+
+### 2.1.1
+
+- **Dedicated Debloat section**: **Debloat** now has its own top-level sidebar section right after **Services**, with an **All / Tweaks / Store apps** view switcher so Windows settings tweaks and Store apps are faster to reach while **Apps** stays focused on installed programs.
+- **Monochrome white default theme**: replaced the blue/cobalt default accent across toggles, drive bars, size bars, and progress indicators with crisp monochrome white (obsidian in light mode), paired with a matching tonal indicator-dot gradient and zero purple anywhere in the palette.
+- **Refined brand version lockup**: compact `v2.1` badge tucked neatly beside `SysCleanX` in the sidebar header.
 
 ### 2.1.0
 

@@ -348,6 +348,19 @@ impl Cleaner {
             card(&p).inner_margin(egui::Margin::symmetric(4, 4)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 let all_groups = groups(&engine.targets);
+                let max_group_bytes: u64 = all_groups
+                    .iter()
+                    .map(|g| {
+                        engine
+                            .targets
+                            .iter()
+                            .filter(|t| t.group == *g && self.visible(t, shared))
+                            .filter_map(|t| self.scan_of(&t.id))
+                            .map(|s| s.bytes)
+                            .sum::<u64>()
+                    })
+                    .max()
+                    .unwrap_or(0);
                 let mut first = true;
                 for group in all_groups {
                     let rows: Vec<&Target> = engine.targets.iter().filter(|t| t.group == group && self.visible(t, shared)).collect();
@@ -356,7 +369,7 @@ impl Cleaner {
                             theme::hairline(ui, &p);
                         }
                         first = false;
-                        self.group(ui, &group, &rows, total_bytes, shared);
+                        self.group(ui, &group, &rows, max_group_bytes, shared);
                     }
                 }
                 if self.scan.is_some() {
