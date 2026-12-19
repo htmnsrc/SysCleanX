@@ -1,6 +1,7 @@
+use crate::icons::{self, Icon};
 use crate::job::{take, Job};
 use crate::shared::Shared;
-use crate::theme::{self, card, muted, pill, pill_sized, semibold, Kind};
+use crate::theme::{self, card, figure, muted, pill, pill_sized, semibold, Kind};
 use eframe::egui::{self, Id, Layout, RichText, Vec2};
 use std::path::PathBuf;
 use syscleanx_core::diskusage::{self, DiskReport};
@@ -137,7 +138,7 @@ impl Disk {
             }
         }
 
-        ui.horizontal(|ui| {
+        theme::toolbar(ui, |ui| {
             let labels: Vec<String> = self.drives.iter().map(|d| d.display().to_string()).collect();
             if !labels.is_empty() {
                 let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
@@ -146,15 +147,19 @@ impl Disk {
                     self.path = labels[i].clone();
                 }
             }
-            ui.add(egui::TextEdit::singleline(&mut self.path).desired_width(300.0).hint_text("Or type a folder path").margin(egui::Margin::symmetric(10, 7)));
-            if pill(ui, &p, "Analyze", Kind::Primary, self.job.is_none() && !self.path.trim().is_empty()).clicked() {
-                if std::path::Path::new(self.path.trim()).is_dir() {
-                    self.analyze(&ctx);
-                } else {
-                    shared.error(format!("Folder not found: {}", self.path.trim()));
+            let input_w = (ui.available_width() - 96.0).max(180.0);
+            theme::path_input(ui, &p, &mut self.path, "Or type a folder path", input_w);
+            ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
+                if pill(ui, &p, "Analyze", Kind::Primary, self.job.is_none() && !self.path.trim().is_empty()).clicked() {
+                    if std::path::Path::new(self.path.trim()).is_dir() {
+                        self.analyze(&ctx);
+                    } else {
+                        shared.error(format!("Folder not found: {}", self.path.trim()));
+                    }
                 }
-            }
+            });
         });
+        ui.add_space(10.0);
         if let Some(job) = &self.job {
             theme::progress_row(ui, &p, &job.progress, true);
         }
@@ -186,10 +191,14 @@ impl Disk {
             .show(ui, |ui| {
                 card(&p).inner_margin(egui::Margin::symmetric(8, 12)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
-                    ui.horizontal(|ui| {
-                        ui.add_space(8.0);
-                        ui.label(RichText::new("Largest files").font(semibold(15.0)));
-                    });
+                    ui.allocate_ui_with_layout(
+                        Vec2::new(ui.available_width(), 22.0),
+                        Layout::left_to_right(egui::Align::Center),
+                        |ui| {
+                            ui.add_space(8.0);
+                            ui.label(RichText::new("Largest files").font(semibold(14.5)).color(p.text));
+                        },
+                    );
                     ui.add_space(4.0);
                     egui::ScrollArea::vertical().id_salt("largest").auto_shrink([false; 2]).show(ui, |ui| {
                         for f in &report.largest {
@@ -211,7 +220,7 @@ impl Disk {
                                             sys::reveal(&f.path);
                                         }
                                     } else {
-                                        ui.label(RichText::new(format_bytes(f.size)).font(semibold(13.0)));
+                                        ui.label(figure(&p, format_bytes(f.size), 12.5, true));
                                     }
                                 });
                             })
@@ -226,26 +235,30 @@ impl Disk {
 
         card(&p).inner_margin(egui::Margin::symmetric(8, 12)).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            ui.horizontal_wrapped(|ui| {
-                ui.add_space(8.0);
-                if ui.link(report.root_path.display().to_string()).clicked() {
-                    go_to = Some(Vec::new());
-                }
-                for (i, n) in nav.iter().enumerate() {
-                    ui.label(muted(&p, "›"));
-                    if ui.link(n).clicked() {
-                        go_to = Some(nav[..=i].to_vec());
+            ui.allocate_ui_with_layout(
+                Vec2::new(ui.available_width(), 22.0),
+                Layout::left_to_right(egui::Align::Center),
+                |ui| {
+                    ui.add_space(8.0);
+                    if ui.link(RichText::new(report.root_path.display().to_string()).font(semibold(14.5)).color(p.text)).clicked() {
+                        go_to = Some(Vec::new());
                     }
-                }
-            });
+                    for (i, n) in nav.iter().enumerate() {
+                        ui.label(muted(&p, "›"));
+                        if ui.link(RichText::new(n).font(semibold(13.5)).color(p.text)).clicked() {
+                            go_to = Some(nav[..=i].to_vec());
+                        }
+                    }
+                },
+            );
             ui.horizontal(|ui| {
                 ui.add_space(8.0);
-                ui.label(muted(&p, format!("{} in {} files", format_bytes(current.size), format_count(current.file_count))).size(12.5));
+                ui.label(figure(&p, format!("{} in {} files", format_bytes(current.size), format_count(current.file_count)), 12.0, false));
                 if report.unreadable > 0 && nav.is_empty() {
-                    ui.label(muted(&p, format!("· {} folders could not be read", report.unreadable)).size(12.5));
+                    ui.label(figure(&p, format!("· {} folders unreadable", report.unreadable), 12.0, false));
                 }
             });
-            ui.add_space(4.0);
+            ui.add_space(6.0);
             let max = current.size.max(1) as f32;
             egui::ScrollArea::vertical().id_salt("tree").auto_shrink([false; 2]).show(ui, |ui| {
                 let mut rows: Vec<(String, u64, u64, bool)> = current
@@ -261,10 +274,13 @@ impl Disk {
                 for (name, size, files, is_dir) in rows {
                     let resp = theme::hover_row(ui, &p, 40.0, |ui| {
                         let hovered = ui.rect_contains_pointer(ui.max_rect());
-                        let label = if is_dir { format!("📁  {name}") } else { name.clone() };
-                        let text_w = (ui.available_width() - if hovered && is_dir { 240.0 } else { 180.0 }).max(80.0);
+                        let text_w = (ui.available_width() - if hovered && is_dir { 244.0 } else { 184.0 }).max(80.0);
                         ui.allocate_ui_with_layout(Vec2::new(text_w, 30.0), Layout::left_to_right(egui::Align::Center), |ui| {
-                            ui.add(egui::Label::new(RichText::new(label).size(13.5).color(if is_dir { p.text } else { p.muted })).truncate());
+                            if is_dir {
+                                icons::draw(ui, Icon::Folder, 14.0, p.muted);
+                                ui.add_space(2.0);
+                            }
+                            ui.add(egui::Label::new(RichText::new(&name).size(13.0).color(if is_dir { p.text } else { p.muted })).truncate());
                         });
                         ui.with_layout(Layout::right_to_left(egui::Align::Center), |ui| {
                             if hovered && is_dir && !busy {
@@ -275,16 +291,27 @@ impl Disk {
                                     sys::reveal(&folder_path.join(&name));
                                 }
                             }
-                            ui.label(RichText::new(format_bytes(size)).font(semibold(13.0)));
+                            ui.allocate_ui_with_layout(
+                                Vec2::new(72.0, 22.0),
+                                Layout::right_to_left(egui::Align::Center),
+                                |ui| {
+                                    ui.set_min_width(72.0);
+                                    ui.label(figure(&p, format_bytes(size), 12.5, true));
+                                },
+                            );
                             if files > 0 {
-                                ui.label(muted(&p, format!("{} files", format_count(files))).size(12.0));
+                                ui.add_space(4.0);
+                                ui.label(figure(&p, format!("{} files", format_count(files)), 11.5, false));
                             }
                         });
                     });
-                    // Share of this folder, drawn as a thin bar along the bottom of the row.
+                    // Share of this folder, drawn as a thin calibrated bar along the bottom of the row.
                     let r = resp.rect;
-                    let bar = egui::Rect::from_min_size(egui::pos2(r.left() + 12.0, r.bottom() - 5.0), Vec2::new((r.width() - 24.0) * (size as f32 / max), 3.0));
-                    ui.painter().rect_filled(bar, 2, p.accent.gamma_multiply(0.75));
+                    let bar = egui::Rect::from_min_size(
+                        egui::pos2(r.left() + 12.0, r.bottom() - 4.0),
+                        Vec2::new((r.width() - 24.0) * (size as f32 / max), 2.5),
+                    );
+                    ui.painter().rect_filled(bar, 1, p.accent.gamma_multiply(0.8));
                     if is_dir && resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                         let mut n = nav.clone();
                         n.push(name);

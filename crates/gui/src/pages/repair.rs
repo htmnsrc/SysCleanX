@@ -1,6 +1,7 @@
+use crate::icons::{self, Icon};
 use crate::job::{take, Job};
 use crate::shared::Shared;
-use crate::theme::{self, card, muted, pill, semibold, Kind};
+use crate::theme::{self, card, figure, muted, pill, secondary, semibold, Kind};
 use eframe::egui::{self, Id, RichText};
 use std::collections::BTreeMap;
 use syscleanx_core::broken::{self, Finding, Kind as FindingKind};
@@ -84,15 +85,15 @@ impl Repair {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        ui.label(RichText::new("Broken items & leftovers").font(semibold(16.0)));
-                        ui.label(muted(&p, "Every fix can be undone: registry entries are backed up, files go to the Recycle Bin.").size(12.5));
+                        ui.label(RichText::new("Broken items & leftovers").font(semibold(15.0)));
+                        ui.label(secondary(&p, "Registry entries are backed up before deletion; files go to the Recycle Bin").size(12.5));
                     });
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let n = self.findings.as_ref().map(|f| f.iter().filter(|x| x.checked).count()).unwrap_or(0);
                         if self.findings.is_some() && pill(ui, &p, &format!("Fix ({n})"), Kind::Primary, n > 0 && !self.busy()).clicked() {
                             self.confirm = true;
                         }
-                        let (label, kind) = if self.findings.is_some() { ("Scan again", Kind::Ghost) } else { ("Scan", Kind::Primary) };
+                        let (label, kind) = if self.findings.is_some() { ("Scan again", Kind::Secondary) } else { ("Scan", Kind::Primary) };
                         if pill(ui, &p, label, kind, !self.busy()).clicked() {
                             self.scan(&ctx);
                         }
@@ -106,28 +107,49 @@ impl Repair {
                 if let Some(findings) = &mut self.findings {
                     ui.add_space(6.0);
                     if findings.is_empty() {
-                        ui.label(RichText::new("✔ Nothing broken was found.").color(p.green));
+                        ui.horizontal(|ui| {
+                            icons::draw(ui, Icon::Check, 14.0, p.green);
+                            ui.label(RichText::new("Nothing broken was found").color(p.green));
+                        });
                     }
                     let mut by_kind: BTreeMap<FindingKind, Vec<&mut Finding>> = BTreeMap::new();
                     for f in findings.iter_mut() {
                         by_kind.entry(f.kind).or_default().push(f);
                     }
+                    let mut first_kind = true;
                     for (kind, list) in by_kind {
-                        ui.add_space(8.0);
+                        if !first_kind {
+                            ui.add_space(4.0);
+                            theme::hairline(ui, &p);
+                            ui.add_space(6.0);
+                        } else {
+                            ui.add_space(6.0);
+                        }
+                        first_kind = false;
                         ui.horizontal(|ui| {
-                            ui.label(RichText::new(kind.label()).font(semibold(14.5)));
-                            ui.label(muted(&p, format!("{} · {}", list.len(), kind.fix_label())).size(12.0));
+                            ui.label(RichText::new(kind.label()).font(semibold(13.5)).color(p.text));
+                            ui.label(figure(&p, format!("{} · {}", list.len(), kind.fix_label()), 11.5, false));
                         });
                         for f in list {
                             let mut toggle = false;
                             let resp = theme::hover_row(ui, &p, 34.0, |ui| {
                                 toggle |= theme::check(ui, &p, f.checked, false, true).clicked();
                                 ui.add_space(4.0);
-                                ui.label(RichText::new(&f.title).size(13.5));
+                                let reserve = if f.size > 0 { 84.0 } else { 8.0 };
+                                let left_w = (ui.available_width() - reserve).max(180.0);
+                                ui.allocate_ui_with_layout(
+                                    egui::Vec2::new(left_w, 24.0),
+                                    egui::Layout::left_to_right(egui::Align::Center),
+                                    |ui| {
+                                        ui.label(RichText::new(&f.title).font(semibold(13.0)).color(p.text));
+                                        ui.add(egui::Label::new(muted(&p, &f.detail).size(12.0)).truncate().selectable(false));
+                                    },
+                                );
                                 if f.size > 0 {
-                                    ui.label(muted(&p, format_bytes(f.size)).size(12.5));
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        ui.label(figure(&p, format_bytes(f.size), 12.0, false));
+                                    });
                                 }
-                                ui.add(egui::Label::new(muted(&p, &f.detail).size(12.0)).truncate().selectable(false));
                             });
                             if toggle || resp.on_hover_text(&f.target).clicked() {
                                 f.checked = !f.checked;
@@ -143,12 +165,12 @@ impl Repair {
                 ui.set_width(ui.available_width());
                 ui.horizontal(|ui| {
                     ui.vertical(|ui| {
-                        ui.label(RichText::new("Hibernation file").font(semibold(16.0)));
+                        ui.label(RichText::new("Hibernation file").font(semibold(15.0)));
                         let text = match hiberfil {
-                            Some(size) => format!("hiberfil.sys uses {}. Turning hibernation off frees it but also disables Fast Startup.", format_bytes(size)),
-                            None => "Hibernation is off.".to_string(),
+                            Some(size) => format!("hiberfil.sys uses {} — turning hibernation off frees it and disables Fast Startup", format_bytes(size)),
+                            None => "Hibernation is off".to_string(),
                         };
-                        ui.label(muted(&p, text).size(12.5));
+                        ui.label(secondary(&p, text).size(12.5));
                     });
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let can = shared.admin && self.hiber_job.is_none() && cfg!(windows);

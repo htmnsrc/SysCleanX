@@ -1,0 +1,1877 @@
+# SysCleanX Debloat & Windows Settings Tweaks catalog.
+# Embedded at compile time via include_str!("debloat.toml").
+#
+# Precedence:
+#   1. Explicit [[app]] entries win over `protected` wildcards (e.g. Widgets wins over
+#      `MicrosoftWindows.Client.*`, and Critical built-in tools like Photos/Notepad can be
+#      unlocked via "Unlock Critical Removals").
+#   2. `protected` patterns can NEVER be removed (frameworks, shell, security UI, winget, codecs).
+#   3. Grouping: presets.recommended = true -> Recommended to remove; other [[app]] -> Optional;
+#      unlisted AppX packages -> Other apps.
+
+protected = [
+    "Microsoft.StorePurchaseApp",
+    "Microsoft.DesktopAppInstaller",
+    "Microsoft.SecHealthUI",
+    "Microsoft.Windows.SecHealthUI",
+    "Microsoft.Winget.Source",
+    "Microsoft.WindowsAppRuntime*",
+    "Microsoft.WindowsAppSDK*",
+    "Microsoft.UI.Xaml*",
+    "Microsoft.VCLibs*",
+    "Microsoft.NET.*",
+    "Microsoft.DirectXRuntime",
+    "Microsoft.Services.Store.Engagement",
+    "Microsoft.*Extension*",
+    "Microsoft.*VideoExtension*",
+    "Microsoft.WebMediaExtensions",
+    "Microsoft.HEIFImageExtension",
+    "Microsoft.HEVCVideoExtension",
+    "Microsoft.VP9VideoExtensions",
+    "Microsoft.WebpImageExtension",
+    "Microsoft.RawImageExtension",
+    "Microsoft.AV1VideoExtension",
+    "Microsoft.Windows.ShellExperienceHost",
+    "Microsoft.Windows.StartMenuExperienceHost",
+    "Microsoft.Windows.CloudExperienceHost",
+    "Microsoft.Windows.OOBENetworkCaptivePortal",
+    "Microsoft.Windows.OOBENetworkConnectionFlow",
+    "MicrosoftWindows.Client.*",
+    "MicrosoftWindows.UndockedDevKit",
+    "Microsoft.AAD.BrokerPlugin",
+    "Microsoft.AccountsControl",
+    "Microsoft.LockApp",
+    "Microsoft.Win32WebViewHost",
+    "Microsoft.MicrosoftEdge*",
+    "windows.immersivecontrolpanel",
+    "Microsoft.CredDialogHost",
+    "Microsoft.ECApp",
+    "Microsoft.BioEnrollment",
+    "NcsiUwpApp",
+    "Microsoft.OneDriveSync",
+    "Microsoft.ApplicationCompatibilityEnhancements",
+]
+
+# ============================================================================
+# Store Apps — Recommended to remove (Bloat & Sponsored)
+# ============================================================================
+
+[[app]]
+id = "bing-news"
+name = "Microsoft News"
+package_pattern = "Microsoft.BingNews"
+category = "Microsoft apps"
+description = "MSN News feed app preinstalled on Windows."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "ms-news"
+name = "Microsoft News (Start)"
+package_pattern = "Microsoft.News"
+category = "Microsoft apps"
+description = "Microsoft Start / News companion app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "bing-weather"
+name = "Weather"
+package_pattern = "Microsoft.BingWeather"
+category = "Microsoft apps"
+description = "MSN Weather forecast app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "bing-finance"
+name = "Money"
+package_pattern = "Microsoft.BingFinance"
+category = "Microsoft apps"
+description = "MSN Money stocks and finance news app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "bing-sports"
+name = "Sports"
+package_pattern = "Microsoft.BingSports"
+category = "Microsoft apps"
+description = "MSN Sports scores and headlines app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "bing-translator"
+name = "Translator"
+package_pattern = "Microsoft.BingTranslator"
+category = "Microsoft apps"
+description = "Discontinued Microsoft Translator UWP app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "bing-food"
+name = "Food & Drink"
+package_pattern = "Microsoft.BingFoodAndDrink"
+category = "Microsoft apps"
+description = "Discontinued MSN Food & Drink recipe app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "bing-health"
+name = "Health & Fitness"
+package_pattern = "Microsoft.BingHealthAndFitness"
+category = "Microsoft apps"
+description = "Discontinued MSN Health & Fitness app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "bing-travel"
+name = "Travel"
+package_pattern = "Microsoft.BingTravel"
+category = "Microsoft apps"
+description = "Discontinued MSN Travel app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "get-help"
+name = "Get Help"
+package_pattern = "Microsoft.GetHelp"
+category = "Microsoft apps"
+description = "Microsoft support chat and automated troubleshooter launcher."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "tips"
+name = "Tips"
+package_pattern = "Microsoft.Getstarted"
+category = "Microsoft apps"
+description = "Introductory Windows Tips walkthrough app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "solitaire"
+name = "Solitaire & Casual Games"
+package_pattern = "Microsoft.MicrosoftSolitaireCollection"
+category = "Gaming"
+description = "Ad-supported Microsoft Solitaire game bundle."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "office-hub"
+name = "Microsoft 365 (Office) Hub"
+package_pattern = "Microsoft.MicrosoftOfficeHub"
+category = "Microsoft apps"
+description = "Web wrapper promoting Microsoft 365 subscriptions; does not affect desktop Word/Excel."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "people"
+name = "People"
+package_pattern = "Microsoft.People"
+category = "Microsoft apps"
+description = "Discontinued Windows People contacts app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "feedback-hub"
+name = "Feedback Hub"
+package_pattern = "Microsoft.WindowsFeedbackHub"
+category = "Microsoft apps"
+description = "App for sending bug reports and telemetry feedback to Microsoft."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "movies-tv"
+name = "Movies & TV"
+package_pattern = "Microsoft.ZuneVideo"
+category = "Microsoft apps"
+description = "Microsoft Store video storefront and legacy player."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "mixed-reality"
+name = "Mixed Reality Portal"
+package_pattern = "Microsoft.MixedReality.Portal"
+category = "Microsoft apps"
+description = "Discontinued Windows Mixed Reality VR portal."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "skype"
+name = "Skype"
+package_pattern = "Microsoft.SkypeApp"
+category = "Microsoft apps"
+description = "Discontinued Skype Store app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "3d-viewer"
+name = "3D Viewer"
+package_pattern = "Microsoft.Microsoft3DViewer"
+category = "Microsoft apps"
+description = "Discontinued 3D model viewer app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "paint-3d"
+name = "Paint 3D"
+package_pattern = "Microsoft.MSPaint"
+category = "Microsoft apps"
+description = "Discontinued Paint 3D app (classic Microsoft Paint is a separate package)."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "print-3d"
+name = "Print 3D"
+package_pattern = "Microsoft.Print3D"
+category = "Microsoft apps"
+description = "Discontinued 3D printer preparation app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "messaging"
+name = "Messaging"
+package_pattern = "Microsoft.Messaging"
+category = "Microsoft apps"
+description = "Discontinued legacy Windows SMS app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "mobile-plans"
+name = "Mobile Plans"
+package_pattern = "Microsoft.OneConnect"
+category = "Microsoft apps"
+description = "Discontinued eSIM / cellular mobile plan purchase app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "wallet"
+name = "Wallet"
+package_pattern = "Microsoft.Wallet"
+category = "Microsoft apps"
+description = "Discontinued Microsoft Wallet app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "cortana"
+name = "Cortana"
+package_pattern = "Microsoft.549981C3F5F10"
+category = "AI"
+description = "Discontinued Cortana voice assistant app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "maps"
+name = "Maps"
+package_pattern = "Microsoft.WindowsMaps"
+category = "Microsoft apps"
+description = "Discontinued Windows Maps offline navigation app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "sway"
+name = "Sway"
+package_pattern = "Microsoft.Office.Sway"
+category = "Microsoft apps"
+description = "Discontinued Microsoft Sway presentation app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "network-speed-test"
+name = "Network Speed Test"
+package_pattern = "Microsoft.NetworkSpeedTest"
+category = "Microsoft apps"
+description = "Legacy Microsoft Research network speed test utility."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "dev-home"
+name = "Dev Home"
+package_pattern = "Microsoft.Windows.DevHome"
+category = "Microsoft apps"
+description = "Discontinued Windows Dev Home dashboard."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "clipchamp"
+name = "Clipchamp"
+package_pattern = "Clipchamp.Clipchamp"
+category = "Microsoft apps"
+description = "Web-based Microsoft video editor preinstalled on Windows 11."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "ms-family"
+name = "Microsoft Family"
+package_pattern = "MicrosoftCorporationII.MicrosoftFamily"
+category = "Microsoft apps"
+description = "Microsoft Family Safety companion app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "ms-whiteboard"
+name = "Microsoft Whiteboard"
+package_pattern = "Microsoft.Whiteboard"
+category = "Microsoft apps"
+description = "Collaborative Microsoft Whiteboard drawing canvas."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "ms-lens"
+name = "Office Lens"
+package_pattern = "Microsoft.OfficeLens"
+category = "Microsoft apps"
+description = "Legacy document scanner companion."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "ms-advertising"
+name = "Microsoft Advertising XAML"
+package_pattern = "Microsoft.Advertising.Xaml"
+category = "Microsoft apps"
+description = "Legacy ad SDK runtime for older UWP apps."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "ms-3dbuilder"
+name = "3D Builder"
+package_pattern = "Microsoft.3DBuilder"
+category = "Microsoft apps"
+description = "Legacy 3D model printing and editing tool."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "ms-people-experience"
+name = "People Experience Host"
+package_pattern = "Microsoft.Windows.PeopleExperienceHost"
+category = "Microsoft apps"
+description = "Taskbar My People integration host (deprecated)."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "ms-onenote-importer"
+name = "OneNote Clipping / Hub"
+package_pattern = "Microsoft.Office.Desktop*"
+category = "Microsoft apps"
+description = "Preinstalled Office Store trial stub packages."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+# --- Sponsored / OEM preinstalled apps ---
+
+[[app]]
+id = "king-games"
+name = "King Games (Candy Crush…)"
+package_pattern = "king.com.*"
+category = "Sponsored"
+description = "Preinstalled King casual games bundle."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "candy-crush"
+name = "Candy Crush"
+package_pattern = "*CandyCrush*"
+category = "Sponsored"
+description = "Preinstalled sponsored Candy Crush game."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "bubble-witch"
+name = "Bubble Witch Saga"
+package_pattern = "*BubbleWitch*"
+category = "Sponsored"
+description = "Preinstalled sponsored Bubble Witch game."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "march-of-empires"
+name = "March of Empires"
+package_pattern = "*MarchofEmpires*"
+category = "Sponsored"
+description = "Preinstalled sponsored Gameloft game."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "hidden-city"
+name = "Hidden City"
+package_pattern = "*HiddenCity*"
+category = "Sponsored"
+description = "Preinstalled sponsored hidden-object game."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "farmville"
+name = "FarmVille"
+package_pattern = "*FarmVille*"
+category = "Sponsored"
+description = "Preinstalled sponsored FarmVille game."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "asphalt"
+name = "Asphalt"
+package_pattern = "*Asphalt*"
+category = "Sponsored"
+description = "Preinstalled sponsored racing game."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "royal-revolt"
+name = "Royal Revolt"
+package_pattern = "*RoyalRevolt*"
+category = "Sponsored"
+description = "Preinstalled sponsored strategy game."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "disney-magic-kingdoms"
+name = "Disney Magic Kingdoms"
+package_pattern = "*DisneyMagicKingdoms*"
+category = "Sponsored"
+description = "Preinstalled sponsored Disney game."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "cooking-fever"
+name = "Cooking Fever"
+package_pattern = "*CookingFever*"
+category = "Sponsored"
+description = "Preinstalled sponsored casual game."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "gardenscapes"
+name = "Gardenscapes"
+package_pattern = "*Gardenscapes*"
+category = "Sponsored"
+description = "Preinstalled sponsored puzzle game."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "facebook-prefix"
+name = "Facebook"
+package_pattern = "Facebook.*"
+category = "Sponsored"
+description = "Preinstalled Facebook social app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "facebook-suffix"
+name = "Facebook (Store)"
+package_pattern = "*.Facebook"
+category = "Sponsored"
+description = "Preinstalled Facebook wrapper app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "twitter"
+name = "Twitter / X"
+package_pattern = "*Twitter*"
+category = "Sponsored"
+description = "Preinstalled Twitter / X web app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "tiktok-bytedance"
+name = "TikTok"
+package_pattern = "BytedancePte.Ltd.TikTok"
+category = "Sponsored"
+description = "Preinstalled TikTok Store app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "tiktok-wild"
+name = "TikTok (OEM)"
+package_pattern = "*TikTok*"
+category = "Sponsored"
+description = "Preinstalled TikTok promotional stub."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "instagram"
+name = "Instagram"
+package_pattern = "*Instagram*"
+category = "Sponsored"
+description = "Preinstalled Instagram web app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "prime-video"
+name = "Amazon Prime Video"
+package_pattern = "AmazonVideo.PrimeVideo"
+category = "Sponsored"
+description = "Preinstalled Amazon Prime Video app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "amazon-app"
+name = "Amazon"
+package_pattern = "*Amazon.com*"
+category = "Sponsored"
+description = "Preinstalled Amazon shopping app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "disney-plus"
+name = "Disney+"
+package_pattern = "Disney.*"
+category = "Sponsored"
+description = "Preinstalled Disney+ streaming app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "netflix"
+name = "Netflix"
+package_pattern = "*Netflix*"
+category = "Sponsored"
+description = "Preinstalled Netflix Store app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "hulu"
+name = "Hulu"
+package_pattern = "*Hulu*"
+category = "Sponsored"
+description = "Preinstalled Hulu streaming app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "pandora"
+name = "Pandora"
+package_pattern = "*Pandora*"
+category = "Sponsored"
+description = "Preinstalled Pandora music app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "shazam"
+name = "Shazam"
+package_pattern = "*Shazam*"
+category = "Sponsored"
+description = "Preinstalled Shazam audio recognition app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "flipboard"
+name = "Flipboard"
+package_pattern = "*Flipboard*"
+category = "Sponsored"
+description = "Preinstalled Flipboard news aggregator."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "picsart"
+name = "PicsArt"
+package_pattern = "*PicsArt*"
+category = "Sponsored"
+description = "Preinstalled PicsArt photo editor."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "linkedin"
+name = "LinkedIn"
+package_pattern = "*LinkedIn*"
+category = "Sponsored"
+description = "Preinstalled LinkedIn web wrapper."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "sling-tv"
+name = "Sling TV"
+package_pattern = "*SlingTV*"
+category = "Sponsored"
+description = "Preinstalled Sling TV streaming app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "duolingo"
+name = "Duolingo"
+package_pattern = "*Duolingo*"
+category = "Sponsored"
+description = "Preinstalled Duolingo app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "photoshop-express"
+name = "Adobe Photoshop Express"
+package_pattern = "*AdobePhotoshopExpress*"
+category = "Sponsored"
+description = "Preinstalled Adobe Photoshop Express promotional app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "eclipse-manager"
+name = "Eclipse Manager"
+package_pattern = "*EclipseManager*"
+category = "Sponsored"
+description = "Preinstalled OEM promotional app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "actipro"
+name = "Actipro Software"
+package_pattern = "*ActiproSoftware*"
+category = "Sponsored"
+description = "Preinstalled OEM promotional sample app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "mcafee"
+name = "McAfee OEM Security"
+package_pattern = "*McAfee*"
+category = "Sponsored"
+description = "Preinstalled OEM McAfee trial app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "dropbox-oem"
+name = "Dropbox OEM Promo"
+package_pattern = "*DropboxOEM*"
+category = "Sponsored"
+description = "Preinstalled OEM Dropbox promotional stub."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "expressvpn-oem"
+name = "ExpressVPN OEM"
+package_pattern = "*ExpressVPN*"
+category = "Sponsored"
+description = "Preinstalled OEM VPN promotional app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "booking-com"
+name = "Booking.com"
+package_pattern = "*Booking.com*"
+category = "Sponsored"
+description = "Preinstalled travel booking web wrapper."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "priceline"
+name = "Priceline"
+package_pattern = "*Priceline*"
+category = "Sponsored"
+description = "Preinstalled OEM travel shortcut."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "pinterest"
+name = "Pinterest"
+package_pattern = "*Pinterest*"
+category = "Sponsored"
+description = "Preinstalled Pinterest web app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "messenger"
+name = "Messenger"
+package_pattern = "*Facebook.Messenger*"
+category = "Sponsored"
+description = "Preinstalled Facebook Messenger Store app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "autodesk-sketchbook"
+name = "SketchBook OEM"
+package_pattern = "*AutodeskSketchBook*"
+category = "Sponsored"
+description = "Preinstalled OEM SketchBook promo."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "fitbit-coach"
+name = "Fitbit Coach"
+package_pattern = "*FitbitCoach*"
+category = "Sponsored"
+description = "Discontinued Fitbit Coach preinstalled app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "plex-oem"
+name = "Plex (Store)"
+package_pattern = "*Plex*"
+category = "Sponsored"
+description = "Preinstalled Store Plex client."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = false }
+
+# ============================================================================
+# Store Apps — Optional (Extreme & Barebones presets)
+# ============================================================================
+
+[[app]]
+id = "copilot"
+name = "Microsoft Copilot"
+package_pattern = "Microsoft.Copilot"
+category = "AI"
+description = "Microsoft Copilot AI assistant app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = true, barebones = true }
+
+[[app]]
+id = "widgets"
+name = "Windows Widgets (Web Experience Pack)"
+package_pattern = "MicrosoftWindows.Client.WebExperience"
+category = "Microsoft apps"
+description = "Taskbar Widgets board and MSN news feed overlay (explicitly overrides protected Client.* rule)."
+risk_level = "Moderate"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = true, barebones = true }
+
+[[app]]
+id = "teams-personal"
+name = "Teams (personal / Chat)"
+package_pattern = "MicrosoftTeams"
+category = "Microsoft apps"
+description = "Consumer Microsoft Teams Chat app built into Windows 11."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = true, barebones = true }
+
+[[app]]
+id = "phone-link"
+name = "Phone Link"
+package_pattern = "Microsoft.YourPhone"
+category = "Microsoft apps"
+description = "Links Android and iPhone calls, texts, and notifications to Windows."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = true, barebones = true }
+
+[[app]]
+id = "power-automate"
+name = "Power Automate"
+package_pattern = "Microsoft.PowerAutomateDesktop"
+category = "Microsoft apps"
+description = "Microsoft low-code desktop automation tool."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = true, barebones = true }
+
+[[app]]
+id = "bing-search"
+name = "Bing Search"
+package_pattern = "Microsoft.BingSearch"
+category = "Microsoft apps"
+description = "Windows Search web results provider for Bing."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = true, barebones = true }
+
+[[app]]
+id = "journal"
+name = "Microsoft Journal"
+package_pattern = "Microsoft.MicrosoftJournal"
+category = "Microsoft apps"
+description = "Stylus ink notebook app for tablets and pen devices."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = true, barebones = true }
+
+# --- Barebones additions (Xbox + productivity / built-in utilities) ---
+
+[[app]]
+id = "xbox-companion"
+name = "Xbox Console Companion"
+package_pattern = "Microsoft.XboxApp"
+category = "Gaming"
+description = "Discontinued legacy Xbox app."
+risk_level = "Aggressive"
+reinstallable_via_store = false
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "xbox-app"
+name = "Xbox"
+package_pattern = "Microsoft.GamingApp"
+category = "Gaming"
+description = "PC Game Pass and Xbox game launcher. Removing breaks Game Pass games."
+risk_level = "Aggressive"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "xbox-game-bar"
+name = "Xbox Game Bar"
+package_pattern = "Microsoft.XboxGamingOverlay"
+category = "Gaming"
+description = "Win+G gaming overlay, performance widget, and screen recorder."
+risk_level = "Aggressive"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "xbox-game-overlay"
+name = "Xbox Game Overlay"
+package_pattern = "Microsoft.XboxGameOverlay"
+category = "Gaming"
+description = "Legacy Xbox Game Bar overlay component."
+risk_level = "Aggressive"
+reinstallable_via_store = false
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "xbox-speech-overlay"
+name = "Xbox Speech-to-Text Overlay"
+package_pattern = "Microsoft.XboxSpeechToTextOverlay"
+category = "Gaming"
+description = "Accessibility speech overlay for Xbox Live games."
+risk_level = "Aggressive"
+reinstallable_via_store = false
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "xbox-identity"
+name = "Xbox Identity Provider"
+package_pattern = "Microsoft.XboxIdentityProvider"
+category = "Gaming"
+description = "Required for Xbox sign-in in Microsoft Store games and Minecraft. Games lose Xbox sign-in if removed."
+risk_level = "Aggressive"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "xbox-tcui"
+name = "Xbox TCUI"
+package_pattern = "Microsoft.Xbox.TCUI"
+category = "Gaming"
+description = "Xbox Live sign-in and friends UI dialog for Store games. Games lose Xbox sign-in if removed."
+risk_level = "Aggressive"
+reinstallable_via_store = false
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "mail-calendar"
+name = "Mail and Calendar"
+package_pattern = "microsoft.windowscommunicationsapps"
+category = "Microsoft apps"
+description = "Discontinued classic Windows Mail and Calendar app."
+risk_level = "Moderate"
+reinstallable_via_store = false
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "outlook-new"
+name = "Outlook (new)"
+package_pattern = "Microsoft.OutlookForWindows"
+category = "Microsoft apps"
+description = "Web-based replacement for Windows Mail and Calendar."
+risk_level = "Moderate"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "ms-teams"
+name = "Microsoft Teams"
+package_pattern = "MSTeams"
+category = "Microsoft apps"
+description = "Unified Microsoft Teams desktop app for work, school, and personal meetings."
+risk_level = "Moderate"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "onenote"
+name = "OneNote for Windows 10"
+package_pattern = "Microsoft.Office.OneNote"
+category = "Microsoft apps"
+description = "Legacy UWP OneNote app."
+risk_level = "Moderate"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "ms-todo"
+name = "Microsoft To Do"
+package_pattern = "Microsoft.Todos"
+category = "Microsoft apps"
+description = "Task list and reminders app synced with Microsoft accounts."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "sticky-notes"
+name = "Sticky Notes"
+package_pattern = "Microsoft.MicrosoftStickyNotes"
+category = "Microsoft apps"
+description = "Desktop sticky notes synced with OneNote / Microsoft account."
+risk_level = "Moderate"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "clock"
+name = "Clock"
+package_pattern = "Microsoft.WindowsAlarms"
+category = "Built-in tools"
+description = "Windows Clock, Alarms, Stopwatch, and Focus Sessions."
+risk_level = "Moderate"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "sound-recorder"
+name = "Sound Recorder"
+package_pattern = "Microsoft.WindowsSoundRecorder"
+category = "Built-in tools"
+description = "Built-in microphone audio recorder."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "camera"
+name = "Camera"
+package_pattern = "Microsoft.WindowsCamera"
+category = "Built-in tools"
+description = "Built-in webcam photo and video app (does not affect Zoom/browser webcam access)."
+risk_level = "Moderate"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "media-player"
+name = "Media Player"
+package_pattern = "Microsoft.ZuneMusic"
+category = "Built-in tools"
+description = "Default Windows 11 audio and video player."
+risk_level = "Moderate"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+[[app]]
+id = "quick-assist"
+name = "Quick Assist"
+package_pattern = "MicrosoftCorporationII.QuickAssist"
+category = "Built-in tools"
+description = "Remote screen-sharing support tool built into Windows."
+risk_level = "Moderate"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = true }
+
+# --- User-installed popular apps (NEVER auto-selected by any preset) ---
+
+[[app]]
+id = "spotify"
+name = "Spotify"
+package_pattern = "*Spotify*"
+category = "Sponsored"
+description = "Spotify music client (never auto-selected because many people install it deliberately)."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = false }
+
+[[app]]
+id = "whatsapp"
+name = "WhatsApp"
+package_pattern = "*WhatsApp*"
+category = "Sponsored"
+description = "WhatsApp Desktop (never auto-selected)."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = false }
+
+[[app]]
+id = "dolby"
+name = "Dolby Access"
+package_pattern = "*Dolby*"
+category = "Sponsored"
+description = "Dolby Atmos / spatial audio app often bundled with laptops (never auto-selected)."
+risk_level = "Moderate"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = false }
+
+[[app]]
+id = "minecraft"
+name = "Minecraft"
+package_pattern = "*Minecraft*"
+category = "Gaming"
+description = "Minecraft for Windows (never auto-selected)."
+risk_level = "Moderate"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = false }
+
+[[app]]
+id = "roblox"
+name = "Roblox"
+package_pattern = "*Roblox*"
+category = "Gaming"
+description = "Roblox Store client (never auto-selected)."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = false }
+
+# ============================================================================
+# Store Apps — Critical Built-in Tools (locked until "Unlock Critical Removals")
+# ============================================================================
+
+[[app]]
+id = "windows-store"
+name = "Microsoft Store"
+package_pattern = "Microsoft.WindowsStore"
+category = "Built-in tools"
+description = "Core Microsoft Store app. Cannot be reinstalled from the Store itself — run `wsreset -i` in an admin terminal to restore it."
+risk_level = "Critical"
+reinstallable_via_store = false
+presets = { recommended = false, extreme = false, barebones = false }
+
+[[app]]
+id = "photos"
+name = "Microsoft Photos"
+package_pattern = "Microsoft.Windows.Photos"
+category = "Built-in tools"
+description = "Default Windows image viewer and photo gallery."
+risk_level = "Critical"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = false }
+
+[[app]]
+id = "notepad"
+name = "Notepad"
+package_pattern = "Microsoft.WindowsNotepad"
+category = "Built-in tools"
+description = "Default Windows plain-text editor."
+risk_level = "Critical"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = false }
+
+[[app]]
+id = "terminal"
+name = "Windows Terminal"
+package_pattern = "Microsoft.WindowsTerminal"
+category = "Built-in tools"
+description = "Modern tabbed console host for PowerShell, Command Prompt, and WSL."
+risk_level = "Critical"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = false }
+
+[[app]]
+id = "paint"
+name = "Paint"
+package_pattern = "Microsoft.Paint"
+category = "Built-in tools"
+description = "Built-in Microsoft Paint image editor."
+risk_level = "Critical"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = false }
+
+[[app]]
+id = "snipping-tool"
+name = "Snipping Tool"
+package_pattern = "Microsoft.ScreenSketch"
+category = "Built-in tools"
+description = "Built-in screenshot and Win+Shift+S screen snip tool."
+risk_level = "Critical"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = false }
+
+[[app]]
+id = "calculator"
+name = "Calculator"
+package_pattern = "Microsoft.WindowsCalculator"
+category = "Built-in tools"
+description = "Built-in Windows Calculator."
+risk_level = "Critical"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = false, barebones = false }
+
+# --- Additional legacy & preinstalled Microsoft Store apps ---
+
+[[app]]
+id = "bing-wallpaper"
+name = "Bing Wallpaper"
+package_pattern = "*BingWallpaper*"
+category = "Microsoft apps"
+description = "Daily Bing desktop wallpaper promo app."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "start-experiences"
+name = "Microsoft Start Experiences"
+package_pattern = "Microsoft.StartExperiencesApp"
+category = "Microsoft apps"
+description = "Microsoft Start / MSN feed companion package."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "windows-phone"
+name = "Phone Companion (Legacy)"
+package_pattern = "Microsoft.WindowsPhone"
+category = "Microsoft apps"
+description = "Discontinued Windows 10 Phone Companion app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "comms-phone"
+name = "Microsoft Phone (Legacy)"
+package_pattern = "Microsoft.CommsPhone"
+category = "Microsoft apps"
+description = "Discontinued legacy Windows Phone calling app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "connectivity-store"
+name = "Microsoft Wi-Fi"
+package_pattern = "Microsoft.ConnectivityStore"
+category = "Microsoft apps"
+description = "Discontinued Microsoft paid Wi-Fi hotspot app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "app-connector"
+name = "App Connector"
+package_pattern = "Microsoft.Appconnector"
+category = "Microsoft apps"
+description = "Discontinued legacy Windows 10 app connector."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "reading-list"
+name = "Reading List"
+package_pattern = "Microsoft.WindowsReadingList"
+category = "Microsoft apps"
+description = "Discontinued legacy Windows Reading List app."
+risk_level = "Safe"
+reinstallable_via_store = false
+presets = { recommended = true, extreme = true, barebones = true }
+
+[[app]]
+id = "copilot-provider"
+name = "Windows Copilot Provider"
+package_pattern = "Microsoft.Windows.Ai.Copilot.Provider"
+category = "AI"
+description = "Windows Copilot integration provider package."
+risk_level = "Safe"
+reinstallable_via_store = true
+presets = { recommended = false, extreme = true, barebones = true }
+
+# ============================================================================
+# Windows Settings Tweaks (30 reversible tweaks across 6 categories)
+# ============================================================================
+
+# --- 1. AI ---
+
+[[tweak]]
+id = "copilot-off"
+name = "Disable Windows Copilot"
+category = "AI"
+description = "Turns off Windows Copilot via user and machine policies and hides the taskbar button."
+impact = "Hides Copilot from Windows. Policy keys cause Windows Settings to note 'Some of these settings are managed by your organization'."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot' 'TurnOffWindowsCopilot' -EA SilentlyContinue) -eq 1"
+apply = [
+    { reg = "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot", name = "TurnOffWindowsCopilot", type = "dword", value = "1" },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot", name = "TurnOffWindowsCopilot", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", name = "ShowCopilotButton", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot", name = "TurnOffWindowsCopilot", delete = true },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot", name = "TurnOffWindowsCopilot", delete = true },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", name = "ShowCopilotButton", type = "dword", value = "1" },
+]
+
+[[tweak]]
+id = "recall-off"
+name = "Disable Windows Recall snapshots"
+category = "AI"
+description = "Sets DisableAIDataAnalysis=1 and AllowRecallEnablement=0 so Windows Recall never records screen snapshots."
+impact = "Prevents Recall AI snapshot capture. Policy keys cause Windows Settings to show 'managed by your organization'."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsAI' 'DisableAIDataAnalysis' -EA SilentlyContinue) -eq 1"
+apply = [
+    { reg = "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsAI", name = "DisableAIDataAnalysis", type = "dword", value = "1" },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", name = "DisableAIDataAnalysis", type = "dword", value = "1" },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", name = "AllowRecallEnablement", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKCU\\Software\\Policies\\Microsoft\\Windows\\WindowsAI", name = "DisableAIDataAnalysis", delete = true },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", name = "DisableAIDataAnalysis", delete = true },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", name = "AllowRecallEnablement", delete = true },
+]
+
+[[tweak]]
+id = "recall-remove"
+name = "Remove Windows Recall optional feature"
+category = "AI"
+description = "Uninstalls the Recall Windows optional feature completely via DISM (Copilot+ PCs only)."
+impact = "Removes Recall binaries on Copilot+ hardware; requires a reboot and Windows Update to reinstall. Has no effect if Recall is not present."
+risk_level = "Aggressive"
+min_build = 22000
+presets = { recommended = false, extreme = false, barebones = true }
+check = "$f = Get-WindowsOptionalFeature -Online -FeatureName Recall -EA SilentlyContinue; ($null -ne $f) -and ($f.State -eq 'Disabled' -or $f.State -eq 'DisabledWithPayloadRemoved')"
+apply = [
+    { ps = "if (Get-WindowsOptionalFeature -Online -FeatureName Recall -EA SilentlyContinue) { Disable-WindowsOptionalFeature -Online -FeatureName Recall -Remove -NoRestart | Out-Null }" },
+]
+revert = [
+    { ps = "if (Get-WindowsOptionalFeature -Online -FeatureName Recall -EA SilentlyContinue) { Enable-WindowsOptionalFeature -Online -FeatureName Recall -NoRestart | Out-Null }" },
+]
+
+# --- 2. Privacy & Telemetry ---
+
+[[tweak]]
+id = "start-web-search-off"
+name = "Disable Bing web search in Start menu"
+category = "Privacy"
+description = "Stops Start menu search from sending keystrokes to Bing and showing web results."
+impact = "Start menu searches local apps and files only. Policy keys cause Windows Settings to show 'managed by your organization'."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer' 'DisableSearchBoxSuggestions' -EA SilentlyContinue) -eq 1"
+apply = [
+    { reg = "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer", name = "DisableSearchBoxSuggestions", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", name = "BingSearchEnabled", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", name = "CortanaConsent", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKCU\\Software\\Policies\\Microsoft\\Windows\\Explorer", name = "DisableSearchBoxSuggestions", delete = true },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", name = "BingSearchEnabled", delete = true },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Search", name = "CortanaConsent", delete = true },
+]
+
+[[tweak]]
+id = "telemetry-minimum"
+name = "Set diagnostic telemetry to minimum"
+category = "Privacy"
+description = "Sets AllowTelemetry=0 (Security) and turns off optional diagnostic data."
+impact = "Windows Home and Pro editions treat 0 as 1 (Required/Basic) rather than zero; Enterprise/Education honor 0. Policy keys cause Settings to note 'managed by your organization'."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection' 'AllowTelemetry' -EA SilentlyContinue) -eq 0"
+apply = [
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", name = "AllowTelemetry", type = "dword", value = "0" },
+    { reg = "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection", name = "AllowTelemetry", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", name = "AllowTelemetry", delete = true },
+    { reg = "HKLM\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection", name = "AllowTelemetry", delete = true },
+]
+
+[[tweak]]
+id = "advertising-id-off"
+name = "Disable Advertising ID"
+category = "Privacy"
+description = "Prevents apps from using your unique Windows Advertising ID for cross-app ad tracking."
+impact = "No loss of functionality; ads inside Store apps become less personalized."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo' 'Enabled' -EA SilentlyContinue) -eq 0"
+apply = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", name = "Enabled", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", name = "Enabled", type = "dword", value = "1" },
+]
+
+[[tweak]]
+id = "tailored-experiences-off"
+name = "Disable Tailored Experiences"
+category = "Privacy"
+description = "Stops Microsoft from using diagnostic data to show personalized tips, ads, and recommendations."
+impact = "Turns off diagnostic-based Windows tips and promos."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy' 'TailoredExperiencesWithDiagnosticDataEnabled' -EA SilentlyContinue) -eq 0"
+apply = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy", name = "TailoredExperiencesWithDiagnosticDataEnabled", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy", name = "TailoredExperiencesWithDiagnosticDataEnabled", type = "dword", value = "1" },
+]
+
+[[tweak]]
+id = "lock-screen-tips-off"
+name = "Disable lock-screen tips & fun facts"
+category = "Privacy"
+description = "Removes Spotlight promotional overlays and 'Get fun facts, tips, tricks' text from the lock screen."
+impact = "Cleaner lock screen without Microsoft promos."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager' 'RotatingLockScreenOverlayEnabled' -EA SilentlyContinue) -eq 0"
+apply = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "RotatingLockScreenOverlayEnabled", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SubscribedContent-338387Enabled", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "RotatingLockScreenOverlayEnabled", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SubscribedContent-338387Enabled", type = "dword", value = "1" },
+]
+
+[[tweak]]
+id = "suggestions-and-silent-installs-off"
+name = "Disable Windows suggestions & silent app installs"
+category = "Privacy"
+description = "Blocks Windows from silently installing sponsored apps, Start suggestions, and Settings promos."
+impact = "Stops preinstalled bloat from coming back automatically. Policy keys cause Settings to show 'managed by your organization'."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager' 'SilentInstalledAppsEnabled' -EA SilentlyContinue) -eq 0"
+apply = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SilentInstalledAppsEnabled", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "ContentDeliveryAllowed", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "OemPreInstalledAppsEnabled", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "PreInstalledAppsEnabled", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SystemPaneSuggestionsEnabled", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SubscribedContent-338388Enabled", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SubscribedContent-338389Enabled", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SubscribedContent-353694Enabled", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SubscribedContent-353696Enabled", type = "dword", value = "0" },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent", name = "DisableWindowsConsumerFeatures", type = "dword", value = "1" },
+]
+revert = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SilentInstalledAppsEnabled", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "ContentDeliveryAllowed", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "OemPreInstalledAppsEnabled", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "PreInstalledAppsEnabled", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SystemPaneSuggestionsEnabled", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SubscribedContent-338388Enabled", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SubscribedContent-338389Enabled", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SubscribedContent-353694Enabled", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", name = "SubscribedContent-353696Enabled", type = "dword", value = "1" },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent", name = "DisableWindowsConsumerFeatures", delete = true },
+]
+
+[[tweak]]
+id = "compat-telemetry-tasks-off"
+name = "Disable Application Compatibility Telemetry tasks"
+category = "Privacy"
+description = "Disables the scheduled CompatTelRunner tasks (Microsoft Compatibility Appraiser & ProgramDataUpdater)."
+impact = "Eliminates periodic high CPU/disk spikes from CompatTelRunner.exe."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ScheduledTask -TaskPath '\\Microsoft\\Windows\\Application Experience\\' -TaskName 'Microsoft Compatibility Appraiser' -EA SilentlyContinue).State -eq 'Disabled'"
+apply = [
+    { task = "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser", state = "disable" },
+    { task = "\\Microsoft\\Windows\\Application Experience\\ProgramDataUpdater", state = "disable" },
+]
+revert = [
+    { task = "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser", state = "enable" },
+    { task = "\\Microsoft\\Windows\\Application Experience\\ProgramDataUpdater", state = "enable" },
+]
+
+[[tweak]]
+id = "ceip-tasks-off"
+name = "Disable Customer Experience Improvement Program tasks"
+category = "Privacy"
+description = "Disables Windows CEIP telemetry scheduled tasks (Consolidator and UsbCeip)."
+impact = "Stops background CEIP usage data collection tasks."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ScheduledTask -TaskPath '\\Microsoft\\Windows\\Customer Experience Improvement Program\\' -TaskName 'Consolidator' -EA SilentlyContinue).State -eq 'Disabled'"
+apply = [
+    { task = "\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator", state = "disable" },
+    { task = "\\Microsoft\\Windows\\Customer Experience Improvement Program\\UsbCeip", state = "disable" },
+]
+revert = [
+    { task = "\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator", state = "enable" },
+    { task = "\\Microsoft\\Windows\\Customer Experience Improvement Program\\UsbCeip", state = "enable" },
+]
+
+[[tweak]]
+id = "activity-history-off"
+name = "Disable Activity History & timeline uploads"
+category = "Privacy"
+description = "Stops Windows from logging your app/file activity history and uploading it to Microsoft."
+impact = "Policy keys cause Windows Settings to show 'managed by your organization'."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System' 'PublishUserActivities' -EA SilentlyContinue) -eq 0"
+apply = [
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", name = "EnableActivityFeed", type = "dword", value = "0" },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", name = "PublishUserActivities", type = "dword", value = "0" },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", name = "UploadUserActivities", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", name = "EnableActivityFeed", delete = true },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", name = "PublishUserActivities", delete = true },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\System", name = "UploadUserActivities", delete = true },
+]
+
+[[tweak]]
+id = "feedback-prompts-off"
+name = "Disable Windows Feedback popups"
+category = "Privacy"
+description = "Sets Windows feedback frequency to Never so Microsoft stops asking for ratings."
+impact = "Stops 'How likely are you to recommend Windows?' notifications."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Software\\Microsoft\\Siuf\\Rules' 'NumberOfSIUFInPeriod' -EA SilentlyContinue) -eq 0"
+apply = [
+    { reg = "HKCU\\Software\\Microsoft\\Siuf\\Rules", name = "NumberOfSIUFInPeriod", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Siuf\\Rules", name = "PeriodInNanoSeconds", delete = true },
+]
+revert = [
+    { reg = "HKCU\\Software\\Microsoft\\Siuf\\Rules", name = "NumberOfSIUFInPeriod", delete = true },
+]
+
+[[tweak]]
+id = "inking-typing-off"
+name = "Disable Inking & Typing personalization"
+category = "Privacy"
+description = "Stops Windows from collecting a local dictionary of your typing and handwriting patterns."
+impact = "Disables personalized typing predictions; standard spell-check still works."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Software\\Microsoft\\InputPersonalization' 'RestrictImplicitTextCollection' -EA SilentlyContinue) -eq 1"
+apply = [
+    { reg = "HKCU\\Software\\Microsoft\\InputPersonalization", name = "RestrictImplicitTextCollection", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\InputPersonalization", name = "RestrictImplicitInkCollection", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\InputPersonalization\\TrainedDataStore", name = "HarvestContacts", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Personalization\\Settings", name = "AcceptedPrivacyPolicy", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKCU\\Software\\Microsoft\\InputPersonalization", name = "RestrictImplicitTextCollection", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\InputPersonalization", name = "RestrictImplicitInkCollection", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\InputPersonalization\\TrainedDataStore", name = "HarvestContacts", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Personalization\\Settings", name = "AcceptedPrivacyPolicy", type = "dword", value = "1" },
+]
+
+[[tweak]]
+id = "language-list-off"
+name = "Stop websites from reading Windows language list"
+category = "Privacy"
+description = "Prevents apps and Edge from reading your local Windows language list for fingerprinting/local content."
+impact = "Improves privacy with no side effects for normal browsing."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Control Panel\\International\\User Profile' 'HttpAcceptLanguageOptOut' -EA SilentlyContinue) -eq 1"
+apply = [
+    { reg = "HKCU\\Control Panel\\International\\User Profile", name = "HttpAcceptLanguageOptOut", type = "dword", value = "1" },
+]
+revert = [
+    { reg = "HKCU\\Control Panel\\International\\User Profile", name = "HttpAcceptLanguageOptOut", type = "dword", value = "0" },
+]
+
+[[tweak]]
+id = "widgets-off"
+name = "Disable taskbar Widgets & News feed"
+category = "Privacy"
+description = "Hides the taskbar Widgets / News and Interests feed and disables it via policy."
+impact = "Removes MSN news feed from the taskbar. Policy keys cause Settings to note 'managed by your organization'."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Dsh' 'AllowNewsAndInterests' -EA SilentlyContinue) -eq 0"
+apply = [
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh", name = "AllowNewsAndInterests", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", name = "TaskbarDa", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Dsh", name = "AllowNewsAndInterests", delete = true },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", name = "TaskbarDa", type = "dword", value = "1" },
+]
+
+# --- 3. Gaming & Input ---
+
+[[tweak]]
+id = "gamedvr-off"
+name = "Disable GameDVR background recording"
+category = "Gaming"
+description = "Turns off Windows GameDVR background clip capture to eliminate GPU/frame-time overhead."
+impact = "Disables Xbox Game Bar clip recording. OBS, NVIDIA ShadowPlay, and AMD ReLive are unaffected. Policy keys cause Settings to note 'managed by your organization'."
+risk_level = "Safe"
+presets = { recommended = false, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\System\\GameConfigStore' 'GameDVR_Enabled' -EA SilentlyContinue) -eq 0"
+apply = [
+    { reg = "HKCU\\System\\GameConfigStore", name = "GameDVR_Enabled", type = "dword", value = "0" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR", name = "AppCaptureEnabled", type = "dword", value = "0" },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR", name = "AllowGameDVR", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKCU\\System\\GameConfigStore", name = "GameDVR_Enabled", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR", name = "AppCaptureEnabled", type = "dword", value = "1" },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR", name = "AllowGameDVR", delete = true },
+]
+
+[[tweak]]
+id = "gpu-scheduling-game-mode"
+name = "Enable Hardware-Accelerated GPU Scheduling & Game Mode"
+category = "Gaming"
+description = "Enables HAGS (HwSchMode=2) and Windows Game Mode for supported GPUs."
+impact = "Requires a reboot to activate HAGS; enables DLSS Frame Generation and reduces background interruptions while gaming."
+risk_level = "Moderate"
+presets = { recommended = false, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers' 'HwSchMode' -EA SilentlyContinue) -eq 2"
+apply = [
+    { reg = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers", name = "HwSchMode", type = "dword", value = "2" },
+    { reg = "HKCU\\Software\\Microsoft\\GameBar", name = "AutoGameModeEnabled", type = "dword", value = "1" },
+]
+revert = [
+    { reg = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers", name = "HwSchMode", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Microsoft\\GameBar", name = "AutoGameModeEnabled", type = "dword", value = "0" },
+]
+
+[[tweak]]
+id = "mouse-acceleration-off"
+name = "Disable mouse acceleration (Enhance Pointer Precision)"
+category = "Gaming"
+description = "Turns off Windows Enhance Pointer Precision for linear 1:1 mouse movement."
+impact = "Takes effect on next sign-in or reboot; preferred by FPS gamers for consistent muscle memory."
+risk_level = "Safe"
+presets = { recommended = false, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Control Panel\\Mouse' 'MouseSpeed' -EA SilentlyContinue) -eq '0'"
+apply = [
+    { reg = "HKCU\\Control Panel\\Mouse", name = "MouseSpeed", type = "string", value = "0" },
+    { reg = "HKCU\\Control Panel\\Mouse", name = "MouseThreshold1", type = "string", value = "0" },
+    { reg = "HKCU\\Control Panel\\Mouse", name = "MouseThreshold2", type = "string", value = "0" },
+]
+revert = [
+    { reg = "HKCU\\Control Panel\\Mouse", name = "MouseSpeed", type = "string", value = "1" },
+    { reg = "HKCU\\Control Panel\\Mouse", name = "MouseThreshold1", type = "string", value = "6" },
+    { reg = "HKCU\\Control Panel\\Mouse", name = "MouseThreshold2", type = "string", value = "10" },
+]
+
+[[tweak]]
+id = "priority-separation"
+name = "Tune foreground scheduler (Win32PrioritySeparation)"
+category = "Gaming"
+description = "Sets Win32PrioritySeparation to 0x2A (42) for short, fixed foreground quantum scheduling."
+impact = "Any frame-time benefit is small and debated across CPUs/games; revert restores the standard Windows desktop value (0x02)."
+risk_level = "Moderate"
+presets = { recommended = false, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKLM:\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl' 'Win32PrioritySeparation' -EA SilentlyContinue) -eq 42"
+apply = [
+    { reg = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl", name = "Win32PrioritySeparation", type = "dword", value = "42" },
+]
+revert = [
+    { reg = "HKLM\\SYSTEM\\CurrentControlSet\\Control\\PriorityControl", name = "Win32PrioritySeparation", type = "dword", value = "2" },
+]
+
+[[tweak]]
+id = "network-throttling-off"
+name = "Disable Multimedia Network Throttling"
+category = "Gaming"
+description = "Sets NetworkThrottlingIndex to 0xFFFFFFFF (disabled) to remove Windows multimedia packet throttling."
+impact = "Note: Windows treats 0 as the default (10), so 0xFFFFFFFF is required. On some audio interfaces disabling throttling can cause audio crackling during heavy network transfers."
+risk_level = "Moderate"
+presets = { recommended = false, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile' 'NetworkThrottlingIndex' -EA SilentlyContinue) -eq 4294967295"
+apply = [
+    { reg = "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", name = "NetworkThrottlingIndex", type = "dword", value = "4294967295" },
+]
+revert = [
+    { reg = "HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile", name = "NetworkThrottlingIndex", type = "dword", value = "10" },
+]
+
+[[tweak]]
+id = "sticky-keys-shortcut-off"
+name = "Disable Sticky Keys 5x Shift popup"
+category = "Gaming"
+description = "Stops pressing Shift five times quickly from minimizing games with the Sticky Keys dialog."
+impact = "Sticky Keys can still be turned on manually in Accessibility settings."
+risk_level = "Safe"
+presets = { recommended = false, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Control Panel\\Accessibility\\StickyKeys' 'Flags' -EA SilentlyContinue) -eq '506'"
+apply = [
+    { reg = "HKCU\\Control Panel\\Accessibility\\StickyKeys", name = "Flags", type = "string", value = "506" },
+]
+revert = [
+    { reg = "HKCU\\Control Panel\\Accessibility\\StickyKeys", name = "Flags", type = "string", value = "510" },
+]
+
+# --- 4. System ---
+
+[[tweak]]
+id = "delivery-optimization-p2p-off"
+name = "Disable Delivery Optimization P2P sharing"
+category = "System"
+description = "Sets DODownloadMode=0 (HTTP only) so Windows Update never uploads your bandwidth to other PCs."
+impact = "Safe alternative to disabling DoSvc. Never uses mode 100 (bypass), which breaks Microsoft Store downloads. Policy keys cause Settings to note 'managed by your organization'."
+risk_level = "Safe"
+presets = { recommended = false, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization' 'DODownloadMode' -EA SilentlyContinue) -eq 0"
+apply = [
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization", name = "DODownloadMode", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization", name = "DODownloadMode", delete = true },
+]
+
+[[tweak]]
+id = "hibernation-off"
+name = "Disable Hibernation (free hiberfil.sys)"
+category = "System"
+description = "Runs powercfg /hibernate off to delete hiberfil.sys (often frees 4–16 GB of SSD space)."
+impact = "Disables Hibernate and Windows Fast Startup (full clean shutdowns instead). Same switch as Tools → Repair."
+risk_level = "Moderate"
+presets = { recommended = false, extreme = false, barebones = true }
+check = "-not (Test-Path \"$env:SystemDrive\\hiberfil.sys\")"
+apply = [
+    { ps = "powercfg.exe /hibernate off" },
+]
+revert = [
+    { ps = "powercfg.exe /hibernate on" },
+]
+
+# --- 5. Explorer & UI ---
+
+[[tweak]]
+id = "classic-context-menu"
+name = "Restore classic right-click context menu"
+category = "Explorer & UI"
+description = "Restores the full Windows 10 right-click menu in Windows 11 File Explorer without clicking 'Show more options'."
+impact = "Windows 11 only. Restart File Explorer or sign out/in to see the change."
+risk_level = "Safe"
+min_build = 22000
+presets = { recommended = false, extreme = false, barebones = false }
+check = "Test-Path 'HKCU:\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32'"
+apply = [
+    { reg = "HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32", name = "", type = "string", value = "" },
+]
+revert = [
+    { reg = "HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}", delete_key = true },
+]
+
+[[tweak]]
+id = "show-file-extensions"
+name = "Always show file extensions"
+category = "Explorer & UI"
+description = "Shows known file extensions (.exe, .pdf, .zip) in File Explorer."
+impact = "Improves clarity and helps spot disguised executables (e.g. invoice.pdf.exe)."
+risk_level = "Safe"
+presets = { recommended = true, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' 'HideFileExt' -EA SilentlyContinue) -eq 0"
+apply = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", name = "HideFileExt", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", name = "HideFileExt", type = "dword", value = "1" },
+]
+
+[[tweak]]
+id = "show-hidden-files"
+name = "Show hidden files and folders"
+category = "Explorer & UI"
+description = "Shows standard hidden files and folders (such as AppData) in File Explorer."
+impact = "Never modifies ShowSuperHidden, so protected operating-system files stay safely hidden."
+risk_level = "Safe"
+presets = { recommended = false, extreme = false, barebones = false }
+check = "(Get-ItemPropertyValue 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' 'Hidden' -EA SilentlyContinue) -eq 1"
+apply = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", name = "Hidden", type = "dword", value = "1" },
+]
+revert = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", name = "Hidden", type = "dword", value = "2" },
+]
+
+[[tweak]]
+id = "explorer-home-gallery-off"
+name = "Hide Home & Gallery in Explorer sidebar"
+category = "Explorer & UI"
+description = "Removes the Windows 11 Gallery sidebar node and sets Explorer to open to This PC instead of Home."
+impact = "Windows 11 only. Photos and files remain untouched; only the sidebar clutter is hidden."
+risk_level = "Safe"
+min_build = 22000
+presets = { recommended = false, extreme = false, barebones = false }
+check = "(Get-ItemPropertyValue 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced' 'LaunchTo' -EA SilentlyContinue) -eq 1"
+apply = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", name = "LaunchTo", type = "dword", value = "1" },
+    { reg = "HKCU\\Software\\Classes\\CLSID\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}", name = "System.IsPinnedToNameSpaceTree", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced", name = "LaunchTo", type = "dword", value = "2" },
+    { reg = "HKCU\\Software\\Classes\\CLSID\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}", delete_key = true },
+]
+
+# --- 6. OneDrive & Edge ---
+
+[[tweak]]
+id = "onedrive-uninstall"
+name = "Uninstall Microsoft OneDrive"
+category = "OneDrive & Edge"
+description = "Stops OneDrive and runs Microsoft's official OneDriveSetup /uninstall command."
+impact = "NEVER touches %USERPROFILE%\\OneDrive or any local user files. Warning: cloud-only (Files On-Demand) files that aren't downloaded locally stay online at onedrive.com until you sign back in."
+risk_level = "Aggressive"
+presets = { recommended = false, extreme = false, barebones = true }
+check = "-not (Test-Path \"$env:LOCALAPPDATA\\Microsoft\\OneDrive\\OneDrive.exe\") -and -not (Test-Path \"$env:ProgramFiles\\Microsoft OneDrive\\OneDrive.exe\")"
+apply = [
+    { ps = "Stop-Process -Name OneDrive -Force -EA SilentlyContinue; foreach ($p in @(\"$env:SystemRoot\\System32\\OneDriveSetup.exe\", \"$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe\")) { if (Test-Path $p) { Start-Process $p -ArgumentList '/uninstall' -Wait } }" },
+]
+revert = [
+    { ps = "foreach ($p in @(\"$env:SystemRoot\\System32\\OneDriveSetup.exe\", \"$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe\")) { if (Test-Path $p) { Start-Process $p -Wait; break } }" },
+]
+
+[[tweak]]
+id = "edge-background-off"
+name = "Stop Microsoft Edge running in the background"
+category = "OneDrive & Edge"
+description = "Disables Edge Startup Boost and background extensions after all Edge windows are closed."
+impact = "Edge stays installed and works normally, just stops using RAM when closed. Policy keys cause Edge settings to note 'managed by your organization'."
+risk_level = "Safe"
+presets = { recommended = false, extreme = true, barebones = true }
+check = "(Get-ItemPropertyValue 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge' 'StartupBoostEnabled' -EA SilentlyContinue) -eq 0"
+apply = [
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge", name = "StartupBoostEnabled", type = "dword", value = "0" },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge", name = "BackgroundModeEnabled", type = "dword", value = "0" },
+]
+revert = [
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge", name = "StartupBoostEnabled", delete = true },
+    { reg = "HKLM\\SOFTWARE\\Policies\\Microsoft\\Edge", name = "BackgroundModeEnabled", delete = true },
+]

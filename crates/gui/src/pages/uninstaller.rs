@@ -1,6 +1,7 @@
+use crate::icons::{self, Icon};
 use crate::job::{take, Job};
 use crate::shared::Shared;
-use crate::theme::{self, card, muted, pill, semibold, Kind};
+use crate::theme::{self, card, figure, muted, pill, secondary, semibold, Kind};
 use eframe::egui::{self, Id, RichText, Sense};
 use egui_extras::{Column, TableBuilder};
 use std::collections::HashSet;
@@ -176,31 +177,26 @@ impl Uninstaller {
             }
         }
 
-        ui.horizontal(|ui| {
-            ui.add(
-                egui::TextEdit::singleline(&mut self.search)
-                    .hint_text("🔍  Search programs")
-                    .desired_width(230.0)
-                    .margin(egui::Margin::symmetric(10, 7)),
-            );
+        theme::toolbar(ui, |ui| {
+            theme::search_input(ui, &p, &mut self.search, "Search programs", 224.0);
             let sorts = [Sort::Name, Sort::Size, Sort::Date];
             let current = sorts.iter().position(|s| *s == self.sort);
             if let Some(i) = theme::segmented(ui, &p, "uninstall-sort", &["Name", "Size", "Newest"], current) {
                 self.sort = sorts[i];
             }
-            ui.add_space(4.0);
+            ui.add_space(6.0);
             theme::toggle_row(ui, &p, &mut self.show_system, "System items", true);
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let n = self.selected.len();
                 if pill(ui, &p, &format!("Uninstall ({n})"), Kind::Primary, n > 0 && !self.busy()).clicked() {
                     self.confirm = true;
                 }
-                if pill(ui, &p, "Refresh", Kind::Ghost, !self.busy()).clicked() {
+                if theme::toolbar_icon(ui, &p, Icon::Refresh, !self.busy(), "Refresh program list").clicked() {
                     self.reload(&ctx);
                 }
             });
         });
-        ui.add_space(6.0);
+        ui.add_space(8.0);
 
         let progress = self
             .run_job
@@ -214,40 +210,62 @@ impl Uninstaller {
 
         let visible = self.visible();
         let total: u64 = visible.iter().map(|i| self.apps[*i].size).sum();
-        let picked: Vec<&App> = self.apps.iter().filter(|a| self.selected.contains(&a.reg_key)).collect();
+        let picked_count = self.apps.iter().filter(|a| self.selected.contains(&a.reg_key)).count();
+        let picked_bytes: u64 = self.apps.iter().filter(|a| self.selected.contains(&a.reg_key)).map(|a| a.size).sum();
         let mut summary = format!("{} programs · {} reported size", visible.len(), format_bytes(total));
-        if !picked.is_empty() {
-            summary.push_str(&format!(" · {} selected ({})", picked.len(), format_bytes(picked.iter().map(|a| a.size).sum())));
+        if picked_count > 0 {
+            summary.push_str(&format!(" · {picked_count} selected ({})", format_bytes(picked_bytes)));
         }
-        ui.label(muted(&p, summary).size(12.5));
-        ui.add_space(4.0);
+        let mut clear_selected = false;
+        ui.allocate_ui_with_layout(
+            egui::Vec2::new(ui.available_width(), 24.0),
+            egui::Layout::left_to_right(egui::Align::Center),
+            |ui| {
+                ui.label(figure(&p, summary, 12.0, false));
+                if picked_count > 0 && theme::pill_sized(ui, &p, "Clear", Kind::Ghost, !self.busy(), 24.0, 11.5).clicked() {
+                    clear_selected = true;
+                }
+            },
+        );
+        if clear_selected {
+            self.selected.clear();
+        }
+        ui.add_space(6.0);
 
         let busy = self.busy();
         let apps = &self.apps;
         let selected = &mut self.selected;
-        card(&p).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+        card(&p).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
             TableBuilder::new(ui)
                 .striped(false)
                 .resizable(false)
                 .sense(Sense::click())
                 .auto_shrink([false; 2])
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
-                .column(Column::exact(34.0))
+                .column(Column::exact(32.0))
                 .column(Column::remainder().at_least(200.0).clip(true))
-                .column(Column::initial(170.0).clip(true))
-                .column(Column::initial(110.0).clip(true))
-                .column(Column::initial(80.0))
-                .column(Column::initial(95.0))
-                .header(28.0, |mut h| {
-                    h.col(|_| {});
+                .column(Column::initial(168.0).clip(true))
+                .column(Column::initial(112.0).clip(true))
+                .column(Column::initial(84.0))
+                .column(Column::initial(96.0))
+                .header(30.0, |mut h| {
+                    let rule = |ui: &mut egui::Ui| {
+                        let r = ui.max_rect();
+                        ui.painter().line_segment(
+                            [egui::pos2(r.left() - 6.0, r.bottom()), egui::pos2(r.right() + 6.0, r.bottom())],
+                            egui::Stroke::new(1.0, p.border),
+                        );
+                    };
+                    h.col(rule);
                     for title in ["Name", "Publisher", "Version", "Size", "Installed"] {
                         h.col(|ui| {
-                            ui.label(RichText::new(title).font(semibold(12.5)).color(p.muted));
+                            rule(ui);
+                            ui.label(RichText::new(title).font(semibold(11.5)).color(p.muted));
                         });
                     }
                 })
                 .body(|body| {
-                    body.rows(34.0, visible.len(), |mut row| {
+                    body.rows(36.0, visible.len(), |mut row| {
                         let app = &apps[visible[row.index()]];
                         let on = selected.contains(&app.reg_key);
                         row.set_selected(on);
@@ -257,21 +275,21 @@ impl Uninstaller {
                             toggle |= theme::check(ui, &p, on, false, !busy).clicked();
                         });
                         row.col(|ui| {
-                            ui.add(egui::Label::new(RichText::new(&app.name).font(semibold(13.5))).truncate().selectable(false));
+                            ui.add(egui::Label::new(RichText::new(&app.name).font(semibold(13.0)).color(p.text)).truncate().selectable(false));
                         });
                         row.col(|ui| {
-                            ui.add(egui::Label::new(muted(&p, &app.publisher).size(13.0)).truncate().selectable(false));
+                            ui.add(egui::Label::new(secondary(&p, &app.publisher).size(12.5)).truncate().selectable(false));
                         });
                         row.col(|ui| {
-                            ui.add(egui::Label::new(muted(&p, &app.version).size(13.0)).truncate().selectable(false));
+                            ui.add(egui::Label::new(figure(&p, &app.version, 12.0, false)).truncate().selectable(false));
                         });
                         row.col(|ui| {
                             if app.size > 0 {
-                                ui.add(egui::Label::new(RichText::new(format_bytes(app.size)).size(13.0)).selectable(false));
+                                ui.add(egui::Label::new(figure(&p, format_bytes(app.size), 12.0, true)).selectable(false));
                             }
                         });
                         row.col(|ui| {
-                            ui.add(egui::Label::new(muted(&p, &app.install_date).size(13.0)).selectable(false));
+                            ui.add(egui::Label::new(figure(&p, &app.install_date, 12.0, false)).selectable(false));
                         });
                         if (toggle || row.response().clicked()) && !busy {
                             if on {
@@ -334,30 +352,39 @@ impl Uninstaller {
                     ui.add_space(4.0);
                     ui.horizontal(|ui| {
                         if o.removed {
-                            ui.label(RichText::new("✔").color(p.green));
+                            icons::draw(ui, Icon::Check, 14.0, p.green);
                         } else {
-                            ui.label(RichText::new("✖").color(p.amber));
+                            icons::draw(ui, Icon::Warning, 14.0, p.amber);
                         }
-                        ui.label(RichText::new(&o.app.name).strong());
+                        ui.label(RichText::new(&o.app.name).font(semibold(13.5)));
                     });
                     if !o.removed {
                         let why = o.error.clone().unwrap_or_else(|| "Still installed — the uninstaller was cancelled or failed.".into());
                         ui.label(muted(&p, why).size(12.5));
                     } else if o.leftovers.is_empty() {
-                        ui.label(muted(&p, "No leftovers found.").size(12.5));
+                        ui.label(muted(&p, "No leftovers found").size(12.5));
                     } else {
                         for l in o.leftovers.iter_mut() {
-                            let resp = theme::hover_row(ui, &p, 30.0, |ui| {
-                                if theme::check(ui, &p, l.checked, false, true).clicked() {
-                                    l.checked = !l.checked;
-                                }
-                                let icon = if l.kind == LeftoverKind::Folder { "📁" } else { "🔑" };
-                                ui.add(egui::Label::new(RichText::new(format!("{icon} {}", l.path)).size(12.5)).truncate().selectable(false));
+                            let mut toggled = false;
+                            let resp = theme::hover_row(ui, &p, 32.0, |ui| {
+                                toggled |= theme::check(ui, &p, l.checked, false, true).clicked();
+                                let ic = if l.kind == LeftoverKind::Folder { Icon::Folder } else { Icon::Key };
+                                icons::draw(ui, ic, 14.0, p.muted);
+                                let path_w = (ui.available_width() - if l.size > 0 { 82.0 } else { 8.0 }).max(140.0);
+                                ui.allocate_ui_with_layout(
+                                    egui::Vec2::new(path_w, 22.0),
+                                    egui::Layout::left_to_right(egui::Align::Center),
+                                    |ui| {
+                                        ui.add(egui::Label::new(RichText::new(&l.path).size(12.5)).truncate().selectable(false));
+                                    },
+                                );
                                 if l.size > 0 {
-                                    ui.label(muted(&p, format_bytes(l.size)).size(12.0));
+                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                        ui.label(figure(&p, format_bytes(l.size), 11.5, false));
+                                    });
                                 }
                             });
-                            if resp.on_hover_text(&l.reason).clicked() {
+                            if toggled || resp.on_hover_text(&l.reason).clicked() {
                                 l.checked = !l.checked;
                             }
                         }

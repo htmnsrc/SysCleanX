@@ -1,9 +1,17 @@
-//! Preinstalled Microsoft Store (AppX) bloat removal.
+//! Preinstalled Microsoft Store (AppX) bloat removal backed by `debloat.toml`.
 //!
-//! Three tiers: curated bloat (pre-selected), optional apps some people use (not
-//! pre-selected) and everything else. A protected list can never be removed.
+//! Explicit `[[app]]` rules in `debloat.toml` win over `protected` wildcards (for example,
+//! Widgets `MicrosoftWindows.Client.WebExperience` is removable even though
+//! `MicrosoftWindows.Client.*` is protected). Core frameworks, shell hosts, security UI,
+//! `winget`, `StorePurchaseApp` and codecs stay permanently protected.
+//!
+//! Apps marked `risk_level = "Critical"` (Store, Photos, Notepad, Terminal, Paint,
+//! Snipping Tool, Calculator) are locked unless the user explicitly enables
+//! "Unlock Critical Removals".
 
+use crate::tweaks::{DebloatCatalog, PresetFlags, RiskLevel};
 use crate::util::wildcard_match;
+use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Category {
@@ -30,131 +38,84 @@ pub struct AppxPackage {
     pub category: Category,
     pub protected: bool,
     pub friendly: String,
+    pub app_category: String,
+    pub description: String,
+    pub risk: RiskLevel,
+    pub reinstallable: bool,
+    pub presets: PresetFlags,
+    pub in_catalog: bool,
 }
 
-/// Preinstalled apps almost nobody needs.
-const BLOAT: &[(&str, &str)] = &[
-    ("Microsoft.BingNews", "Microsoft News"),
-    ("Microsoft.BingWeather", "Weather"),
-    ("Microsoft.BingFinance", "Money"),
-    ("Microsoft.BingSports", "Sports"),
-    ("Microsoft.BingTranslator", "Translator"),
-    ("Microsoft.BingFoodAndDrink", "Food & Drink"),
-    ("Microsoft.BingHealthAndFitness", "Health & Fitness"),
-    ("Microsoft.BingTravel", "Travel"),
-    ("Microsoft.News", "Microsoft News"),
-    ("Microsoft.GetHelp", "Get Help"),
-    ("Microsoft.Getstarted", "Tips"),
-    ("Microsoft.MicrosoftSolitaireCollection", "Solitaire Collection"),
-    ("Microsoft.MicrosoftOfficeHub", "Microsoft 365 (Office) hub"),
-    ("Microsoft.People", "People"),
-    ("Microsoft.WindowsFeedbackHub", "Feedback Hub"),
-    ("Microsoft.ZuneVideo", "Movies & TV"),
-    ("Microsoft.MixedReality.Portal", "Mixed Reality Portal"),
-    ("Microsoft.SkypeApp", "Skype"),
-    ("Microsoft.Microsoft3DViewer", "3D Viewer"),
-    ("Microsoft.MSPaint", "Paint 3D"),
-    ("Microsoft.Print3D", "Print 3D"),
-    ("Microsoft.Messaging", "Messaging"),
-    ("Microsoft.OneConnect", "Mobile Plans"),
-    ("Microsoft.Wallet", "Wallet"),
-    ("Microsoft.549981C3F5F10", "Cortana"),
-    ("Microsoft.WindowsMaps", "Maps"),
-    ("Microsoft.Office.Sway", "Sway"),
-    ("Microsoft.NetworkSpeedTest", "Network Speed Test"),
-    ("Microsoft.Windows.DevHome", "Dev Home"),
-    ("Clipchamp.Clipchamp", "Clipchamp"),
-    ("MicrosoftCorporationII.MicrosoftFamily", "Microsoft Family"),
-    ("king.com.*", "King games (Candy Crush…)"),
-    ("*CandyCrush*", "Candy Crush"),
-    ("*BubbleWitch*", "Bubble Witch"),
-    ("*MarchofEmpires*", "March of Empires"),
-    ("*HiddenCity*", "Hidden City"),
-    ("*FarmVille*", "FarmVille"),
-    ("*Asphalt*", "Asphalt"),
-    ("*RoyalRevolt*", "Royal Revolt"),
-    ("Facebook.*", "Facebook"),
-    ("*.Facebook", "Facebook"),
-    ("*Twitter*", "Twitter / X"),
-    ("BytedancePte.Ltd.TikTok", "TikTok"),
-    ("*TikTok*", "TikTok"),
-    ("*Instagram*", "Instagram"),
-    ("AmazonVideo.PrimeVideo", "Prime Video"),
-    ("Disney.*", "Disney+"),
-    ("*Netflix*", "Netflix"),
-    ("*Hulu*", "Hulu"),
-    ("*Pandora*", "Pandora"),
-    ("*Shazam*", "Shazam"),
-    ("*Flipboard*", "Flipboard"),
-    ("*PicsArt*", "PicsArt"),
-    ("*LinkedIn*", "LinkedIn"),
-    ("*SlingTV*", "Sling TV"),
-    ("*Duolingo*", "Duolingo"),
-];
-
-/// Apps some people use; shown but not pre-selected.
-const OPTIONAL: &[(&str, &str)] = &[
-    ("Microsoft.XboxApp", "Xbox Console Companion"),
-    ("Microsoft.GamingApp", "Xbox"),
-    ("Microsoft.XboxGamingOverlay", "Xbox Game Bar"),
-    ("Microsoft.XboxGameOverlay", "Xbox Game Overlay"),
-    ("Microsoft.XboxSpeechToTextOverlay", "Xbox speech overlay"),
-    ("Microsoft.XboxIdentityProvider", "Xbox Identity Provider"),
-    ("Microsoft.Xbox.TCUI", "Xbox TCUI"),
-    ("Microsoft.YourPhone", "Phone Link"),
-    ("MicrosoftTeams", "Teams (personal)"),
-    ("MSTeams", "Microsoft Teams"),
-    ("Microsoft.OutlookForWindows", "Outlook (new)"),
-    ("microsoft.windowscommunicationsapps", "Mail and Calendar"),
-    ("Microsoft.Todos", "Microsoft To Do"),
-    ("Microsoft.MicrosoftStickyNotes", "Sticky Notes"),
-    ("Microsoft.PowerAutomateDesktop", "Power Automate"),
-    ("Microsoft.WindowsAlarms", "Clock"),
-    ("Microsoft.WindowsSoundRecorder", "Sound Recorder"),
-    ("Microsoft.WindowsCamera", "Camera"),
-    ("Microsoft.ZuneMusic", "Media Player"),
-    ("Microsoft.BingSearch", "Bing Search"),
-    ("Microsoft.Copilot", "Copilot"),
-    ("Microsoft.MicrosoftJournal", "Journal"),
-    ("MicrosoftCorporationII.QuickAssist", "Quick Assist"),
-    ("Microsoft.Office.OneNote", "OneNote for Windows 10"),
-    ("*Spotify*", "Spotify"),
-    ("*Dolby*", "Dolby Access"),
-    ("*WhatsApp*", "WhatsApp"),
-    ("*Minecraft*", "Minecraft"),
-    ("*Roblox*", "Roblox"),
-];
-
-/// Never removable: core Windows experience, Store, security, codecs, runtimes.
-const PROTECTED: &[&str] = &[
-    "Microsoft.WindowsStore", "Microsoft.StorePurchaseApp", "Microsoft.DesktopAppInstaller",
-    "Microsoft.SecHealthUI", "Microsoft.Windows.SecHealthUI", "Microsoft.Windows.Photos",
-    "Microsoft.WindowsNotepad", "Microsoft.WindowsTerminal", "Microsoft.Paint", "Microsoft.ScreenSketch",
-    "Microsoft.WindowsCalculator", "Microsoft.Winget.Source", "Microsoft.WindowsAppRuntime*",
-    "Microsoft.UI.Xaml*", "Microsoft.VCLibs*", "Microsoft.NET.*", "Microsoft.Services.Store.Engagement",
-    "Microsoft.*Extension*", "Microsoft.*VideoExtension*", "Microsoft.WebMediaExtensions",
-    "Microsoft.Windows.ShellExperienceHost", "Microsoft.Windows.StartMenuExperienceHost",
-    "MicrosoftWindows.Client.*", "Microsoft.AAD.BrokerPlugin", "Microsoft.AccountsControl",
-    "Microsoft.LockApp", "Microsoft.Windows.CloudExperienceHost", "Microsoft.Win32WebViewHost",
-    "Microsoft.MicrosoftEdge*", "windows.immersivecontrolpanel", "Microsoft.Windows.*",
-    "Microsoft.WindowsAppSDK*", "MicrosoftWindows.*", "Microsoft.ApplicationCompatibilityEnhancements",
-    "Microsoft.CredDialogHost", "Microsoft.ECApp", "Microsoft.BioEnrollment", "NcsiUwpApp",
-    "Microsoft.OneDriveSync", "Microsoft.Wallet*Extension", "Microsoft.DirectXRuntime",
-];
-
-fn find(list: &[(&str, &str)], name: &str) -> Option<String> {
-    list.iter().find(|(p, _)| wildcard_match(p, name)).map(|(_, f)| f.to_string())
+impl AppxPackage {
+    /// Whether this package is allowed to be removed under the current critical-unlock setting.
+    pub fn removable(&self, unlock_critical: bool) -> bool {
+        !self.protected && (self.risk != RiskLevel::Critical || unlock_critical)
+    }
 }
 
+fn catalog() -> &'static DebloatCatalog {
+    static CATALOG: OnceLock<DebloatCatalog> = OnceLock::new();
+    CATALOG.get_or_init(DebloatCatalog::load)
+}
+
+#[derive(Debug, Clone)]
+pub struct Classification {
+    pub category: Category,
+    pub protected: bool,
+    pub friendly: String,
+    pub app_category: String,
+    pub description: String,
+    pub risk: RiskLevel,
+    pub reinstallable: bool,
+    pub presets: PresetFlags,
+    pub in_catalog: bool,
+}
+
+/// Detailed classification against `debloat.toml`.
+pub fn classify_detailed(name: &str, system_signed: bool) -> Classification {
+    let cat = catalog();
+    // Explicit [[app]] entries win over `protected` wildcards.
+    if let Some(rule) = cat.apps.iter().find(|r| wildcard_match(&r.package_pattern, name)) {
+        let group = if rule.presets.recommended {
+            Category::Bloat
+        } else {
+            Category::Optional
+        };
+        return Classification {
+            category: group,
+            protected: false,
+            friendly: rule.name.clone(),
+            app_category: rule.category.clone(),
+            description: rule.description.clone(),
+            risk: rule.risk_level,
+            reinstallable: rule.reinstallable_via_store,
+            presets: rule.presets,
+            in_catalog: true,
+        };
+    }
+
+    let protected = system_signed || cat.protected.iter().any(|p| wildcard_match(p, name));
+    Classification {
+        category: Category::Other,
+        protected,
+        friendly: name.to_string(),
+        app_category: if protected { "Windows component".into() } else { "Installed app".into() },
+        description: if protected {
+            "Core Windows component, framework, or media codec protected from removal.".into()
+        } else {
+            "Unlisted Microsoft Store / AppX package installed on this PC.".into()
+        },
+        risk: if protected { RiskLevel::Critical } else { RiskLevel::Moderate },
+        reinstallable: true,
+        presets: PresetFlags::default(),
+        in_catalog: false,
+    }
+}
+
+/// Compact classification signature retained for convenience and tests.
 pub fn classify(name: &str, system_signed: bool) -> (Category, bool, String) {
-    if let Some(f) = find(BLOAT, name) {
-        return (Category::Bloat, false, f);
-    }
-    let protected = PROTECTED.iter().any(|p| wildcard_match(p, name));
-    if let Some(f) = find(OPTIONAL, name) {
-        return (Category::Optional, protected, f);
-    }
-    (Category::Other, protected || system_signed, name.to_string())
+    let c = classify_detailed(name, system_signed);
+    (c.category, c.protected, c.friendly)
 }
 
 pub fn list() -> Result<Vec<AppxPackage>, String> {
@@ -169,46 +130,96 @@ pub fn list() -> Result<Vec<AppxPackage>, String> {
         .iter()
         .filter_map(|v| {
             let name = v["Name"].as_str()?.to_string();
-            let (category, protected, friendly) = classify(&name, v["Sig"].as_str() == Some("System"));
+            let c = classify_detailed(&name, v["Sig"].as_str() == Some("System"));
             Some(AppxPackage {
                 full_name: v["PackageFullName"].as_str()?.to_string(),
                 version: v["Version"].as_str().unwrap_or("").to_string(),
                 name,
-                category,
-                protected,
-                friendly,
+                category: c.category,
+                protected: c.protected,
+                friendly: c.friendly,
+                app_category: c.app_category,
+                description: c.description,
+                risk: c.risk,
+                reinstallable: c.reinstallable,
+                presets: c.presets,
+                in_catalog: c.in_catalog,
             })
         })
         .collect();
-    pkgs.sort_by(|a, b| a.category.cmp(&b.category).then(a.friendly.to_lowercase().cmp(&b.friendly.to_lowercase())));
+    pkgs.sort_by(|a, b| {
+        a.category
+            .cmp(&b.category)
+            .then_with(|| a.risk.cmp(&b.risk))
+            .then_with(|| a.friendly.to_ascii_lowercase().cmp(&b.friendly.to_ascii_lowercase()))
+    });
     Ok(pkgs)
 }
 
-/// Remove packages for the current user, optionally also for new users (deprovision).
-/// Returns per-package errors (empty on full success).
-pub fn remove(pkgs: &[AppxPackage], deprovision: bool) -> Vec<(String, String)> {
+/// Preview the exact PowerShell removal commands for a set of packages.
+pub fn preview_remove_commands(pkgs: &[AppxPackage], deprovision: bool) -> Vec<String> {
+    let mut cmds = Vec::new();
+    for p in pkgs {
+        cmds.push(format!("Remove-AppxPackage -Package {}", crate::sys::ps_quote(&p.full_name)));
+        if deprovision {
+            cmds.push(format!(
+                "Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq {} | Remove-AppxProvisionedPackage -Online",
+                crate::sys::ps_quote(&p.name)
+            ));
+        }
+    }
+    cmds
+}
+
+/// Remove packages with explicit critical-unlock enforcement and optional log streaming.
+pub fn remove_with_options(
+    pkgs: &[AppxPackage],
+    deprovision: bool,
+    unlock_critical: bool,
+    mut log: impl FnMut(String),
+) -> Vec<(String, String)> {
     let mut errors = Vec::new();
     for p in pkgs {
         if p.protected {
-            errors.push((p.friendly.clone(), "protected Windows component".into()));
+            let msg = "protected Windows component".to_string();
+            log(format!("  [skipped] {}: {msg}", p.friendly));
+            errors.push((p.friendly.clone(), msg));
+            continue;
+        }
+        if p.risk == RiskLevel::Critical && !unlock_critical {
+            let msg = "critical built-in app (enable Unlock Critical Removals)".to_string();
+            log(format!("  [skipped] {}: {msg}", p.friendly));
+            errors.push((p.friendly.clone(), msg));
             continue;
         }
         let mut script = format!(
             "$ErrorActionPreference='Stop'; Remove-AppxPackage -Package {}",
             crate::sys::ps_quote(&p.full_name)
         );
+        log(format!("  > Remove-AppxPackage -Package {}", crate::sys::ps_quote(&p.full_name)));
         if deprovision {
-            script.push_str(&format!(
-                "; Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq {} | \
+            let deprov = format!(
+                "Get-AppxProvisionedPackage -Online | Where-Object DisplayName -eq {} | \
                  Remove-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Out-Null",
                 crate::sys::ps_quote(&p.name)
-            ));
+            );
+            log(format!("  > {deprov}"));
+            script.push_str("; ");
+            script.push_str(&deprov);
         }
         if let Err(e) = crate::sys::powershell(&script) {
+            log(format!("  [error] {}: {e}", p.friendly));
             errors.push((p.friendly.clone(), e));
+        } else {
+            log(format!("  [ok] Removed {}", p.friendly));
         }
     }
     errors
+}
+
+/// Remove packages for the current user, optionally also for new users (deprovision).
+pub fn remove(pkgs: &[AppxPackage], deprovision: bool) -> Vec<(String, String)> {
+    remove_with_options(pkgs, deprovision, false, |_| {})
 }
 
 #[cfg(test)]
@@ -216,15 +227,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn classification() {
+    fn classification_and_precedence() {
         assert_eq!(classify("Microsoft.BingWeather", false).0, Category::Bloat);
         assert_eq!(classify("king.com.CandyCrushSaga", false).0, Category::Bloat);
         assert_eq!(classify("Microsoft.GamingApp", false).0, Category::Optional);
-        let (cat, protected, _) = classify("Microsoft.WindowsStore", false);
-        assert_eq!(cat, Category::Other);
-        assert!(protected);
+
+        // Explicit [[app]] overrides protected `MicrosoftWindows.Client.*` for Widgets.
+        let widgets = classify_detailed("MicrosoftWindows.Client.WebExperience", false);
+        assert_eq!(widgets.category, Category::Optional);
+        assert!(!widgets.protected);
+        assert!(widgets.presets.extreme);
+
+        // Other MicrosoftWindows.Client.* remain protected.
+        let cbs = classify_detailed("MicrosoftWindows.Client.CBS", false);
+        assert!(cbs.protected);
+
+        // Critical built-in tools are in_catalog with RiskLevel::Critical (locked until unlocked).
+        let store = classify_detailed("Microsoft.WindowsStore", false);
+        assert_eq!(store.risk, RiskLevel::Critical);
+        assert!(!store.reinstallable);
+        assert!(store.description.contains("wsreset -i"));
+        let photos = classify_detailed("Microsoft.Windows.Photos", false);
+        assert_eq!(photos.risk, RiskLevel::Critical);
+
+        // Permanently protected components cannot be unlocked.
         assert!(classify("Microsoft.HEVCVideoExtension", false).1);
-        assert!(classify("Microsoft.Windows.Photos", false).1);
+        assert!(classify("Microsoft.DesktopAppInstaller", false).1);
+        assert!(classify("Microsoft.SecHealthUI", false).1);
         assert!(classify("SomeVendor.SystemThing", true).1);
         assert!(!classify("SomeVendor.Game", false).1);
     }

@@ -27,6 +27,7 @@ shot clean-light clean '{"light_theme": true, "accent": 1}'
 shot apps apps ""
 shot store store ""
 shot startup startup ""
+shot services services ""
 shot repair repair ""
 shot disk disk ""
 shot duplicates duplicates ""

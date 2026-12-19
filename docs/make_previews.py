@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 ICON = ROOT / "crates" / "gui" / "assets" / "icon.png"
-TOP, BOTTOM = (0x8B, 0x7C, 0xF6), (0x2E, 0x25, 0x7A)  # violet accent -> deep indigo
+TOP, BOTTOM = (0x18, 0x1A, 0x20), (0x0D, 0x0E, 0x11)  # machined graphite studio gradient
 
 
 def font(size, bold=False):
@@ -57,7 +57,7 @@ def social_preview(shot: Path, out: Path):
     d = ImageDraw.Draw(canvas)
     d.text((72, 290), "SysCleanX", font=font(72, bold=True), fill=(255, 255, 255, 255))
     d.text((76, 380), "Fast, safe PC cleaner for Windows", font=font(28), fill=(255, 255, 255, 220))
-    d.text((76, 424), "Clean · Uninstall · Startup · Debloat", font=font(24), fill=(255, 255, 255, 170))
+    d.text((76, 424), "Clean · Uninstall · Startup · Services · Debloat", font=font(22), fill=(255, 255, 255, 165))
 
     app = Image.open(shot).convert("RGB")
     app_w = 680

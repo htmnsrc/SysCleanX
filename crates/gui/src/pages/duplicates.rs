@@ -1,6 +1,7 @@
+use crate::icons::{self, Icon};
 use crate::job::{take, Job};
 use crate::shared::Shared;
-use crate::theme::{self, card, muted, pill, semibold, Kind};
+use crate::theme::{self, card, figure, mono, muted, pill, Kind};
 use eframe::egui::{self, Id, RichText};
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -128,22 +129,49 @@ impl Duplicates {
 
         card(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
+            let side_w = 184.0;
+            let text_w = (ui.available_width() - side_w - 20.0).max(240.0);
             ui.horizontal(|ui| {
-                ui.vertical(|ui| {
-                    ui.label(muted(&p, "Folders to search, one per line").size(12.5));
-                    ui.add(egui::TextEdit::multiline(&mut self.folders).desired_rows(3).desired_width(460.0).margin(egui::Margin::symmetric(10, 8)));
+                let left = ui.vertical(|ui| {
+                    ui.label(muted(&p, "Folders to search, one per line").size(12.0));
+                    ui.add(
+                        egui::TextEdit::multiline(&mut self.folders)
+                            .desired_rows(4)
+                            .desired_width(text_w)
+                            .font(mono(12.0))
+                            .margin(egui::Margin::symmetric(10, 8)),
+                    );
                 });
-                ui.add_space(8.0);
-                ui.vertical(|ui| {
-                    ui.label(muted(&p, "Skip files smaller than").size(12.5));
-                    ui.add(egui::DragValue::new(&mut self.min_mb).range(0..=100_000).suffix(" MB"));
-                    ui.add_space(8.0);
-                    if pill(ui, &p, "Find duplicates", Kind::Primary, !self.busy()).clicked() {
-                        let roots: Vec<PathBuf> = self.folders.lines().map(str::trim).filter(|l| !l.is_empty()).map(PathBuf::from).collect();
-                        let min = self.min_mb as u64 * 1024 * 1024;
-                        self.job = Some(Job::spawn(&ctx, move |pr| duplicates::find(&roots, min, pr)));
-                    }
-                });
+                ui.add_space(12.0);
+                let col_h = left.response.rect.height().max(96.0);
+                ui.allocate_ui_with_layout(
+                    egui::Vec2::new(side_w, col_h),
+                    egui::Layout::top_down(egui::Align::Min),
+                    |ui| {
+                        ui.label(muted(&p, "Skip files smaller than").size(12.0));
+                        ui.scope(|ui| {
+                            let v = &mut ui.visuals_mut().widgets;
+                            v.inactive.weak_bg_fill = p.sidebar;
+                            v.inactive.bg_fill = p.sidebar;
+                            v.inactive.bg_stroke = egui::Stroke::new(1.0, p.border_strong);
+                            v.hovered.weak_bg_fill = p.sidebar;
+                            v.hovered.bg_fill = p.sidebar;
+                            v.hovered.bg_stroke = egui::Stroke::new(1.0, p.secondary);
+                            ui.add_sized(
+                                egui::Vec2::new(side_w, 32.0),
+                                egui::DragValue::new(&mut self.min_mb).range(0..=100_000).suffix(" MB"),
+                            );
+                        });
+                        ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
+                            if theme::pill_wide(ui, &p, "Find duplicates", Kind::Primary, !self.busy(), side_w).clicked() {
+                                let roots: Vec<PathBuf> =
+                                    self.folders.lines().map(str::trim).filter(|l| !l.is_empty()).map(PathBuf::from).collect();
+                                let min = self.min_mb as u64 * 1024 * 1024;
+                                self.job = Some(Job::spawn(&ctx, move |pr| duplicates::find(&roots, min, pr)));
+                            }
+                        });
+                    },
+                );
             });
             let progress = self.job.as_ref().map(|j| j.progress.clone()).or_else(|| self.delete_job.as_ref().map(|j| j.progress.clone()));
             if let Some(pr) = progress {
@@ -156,9 +184,9 @@ impl Duplicates {
             return;
         };
         let (_, sel_bytes, blocked) = self.safe_selection();
-        ui.add_space(10.0);
-        ui.horizontal(|ui| {
-            ui.label(RichText::new(format!("{group_count} groups · {} can be freed", format_bytes(wasted))).font(semibold(15.0)));
+        ui.add_space(12.0);
+        theme::toolbar(ui, |ui| {
+            ui.label(figure(&p, format!("{group_count} groups · {} reclaimable", format_bytes(wasted)), 12.5, true));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 let n = self.selected.len();
                 if pill(ui, &p, &format!("Recycle {}", format_bytes(sel_bytes)), Kind::Danger, n > 0 && !self.busy()).clicked() {
@@ -175,11 +203,18 @@ impl Duplicates {
                 }
             });
         });
+        ui.add_space(6.0);
         if blocked > 0 {
-            ui.label(RichText::new(format!("⚠ {blocked} group(s) have every copy selected; they are skipped so one copy always stays.")).color(p.amber).size(12.5));
+            ui.horizontal(|ui| {
+                icons::draw(ui, Icon::Warning, 13.0, p.amber);
+                ui.label(RichText::new(format!("{blocked} group(s) have every copy selected; skipped so one copy stays")).color(p.amber).size(12.0));
+            });
         }
         if group_count == 0 {
-            ui.label(RichText::new("✔ No duplicates found.").color(p.green));
+            ui.horizontal(|ui| {
+                icons::draw(ui, Icon::Check, 14.0, p.green);
+                ui.label(RichText::new("No duplicates found").color(p.green));
+            });
             return;
         }
 
@@ -187,25 +222,32 @@ impl Duplicates {
         let selected = &mut self.selected;
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
             for g in groups.iter().take(MAX_GROUPS) {
-                card(&p).inner_margin(egui::Margin::symmetric(8, 6)).show(ui, |ui| {
+                card(&p).inner_margin(egui::Margin::symmetric(8, 8)).show(ui, |ui| {
                     ui.set_width(ui.available_width());
                     ui.horizontal(|ui| {
                         ui.add_space(10.0);
-                        ui.label(RichText::new(format!("{} copies · {} each", g.files.len(), format_bytes(g.size))).font(semibold(13.5)));
+                        ui.label(figure(&p, format!("{} copies · {} each", g.files.len(), format_bytes(g.size)), 12.5, true));
                     });
                     for f in &g.files {
                         let on = selected.contains(&f.path);
                         let mut toggle = false;
-                        let resp = theme::hover_row(ui, &p, 30.0, |ui| {
+                        let resp = theme::hover_row(ui, &p, 32.0, |ui| {
                             toggle |= theme::check(ui, &p, on, false, true).clicked();
                             ui.add_space(4.0);
-                            ui.add(egui::Label::new(RichText::new(f.path.display().to_string()).size(12.5)).truncate().selectable(false));
+                            let path_w = (ui.available_width() - 144.0).max(120.0);
+                            ui.allocate_ui_with_layout(
+                                egui::Vec2::new(path_w, 24.0),
+                                egui::Layout::left_to_right(egui::Align::Center),
+                                |ui| {
+                                    ui.add(egui::Label::new(RichText::new(f.path.display().to_string()).font(mono(12.0)).color(p.text)).truncate().selectable(false));
+                                },
+                            );
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                 if theme::pill_sized(ui, &p, "Show", Kind::Ghost, true, 24.0, 12.0).clicked() {
                                     sys::reveal(&f.path);
                                 }
                                 if let Some(m) = f.modified {
-                                    ui.label(muted(&p, date_string(m)).size(12.0));
+                                    ui.label(figure(&p, date_string(m), 11.5, false));
                                 }
                             });
                         });

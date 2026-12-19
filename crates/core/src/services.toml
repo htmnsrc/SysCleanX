@@ -1,0 +1,2121 @@
+# SysCleanX curated Windows services catalog.
+# Embedded at compile time via include_str!("services.toml").
+#
+# Safety levels:
+#   Safe        - Safe to disable on almost any PC; no user-facing breakage.
+#   Conditional - Safe if you don't use the feature (e.g. printing, Bluetooth, Xbox).
+#   Caution     - Subtle side effects or breaks specific Windows apps/features.
+#   Critical    - Important Windows plumbing; requires Expert Mode unless hard-locked.
+#
+# Hard-locked services (`locked = true`) are NEVER modified even in Expert Mode:
+# boot/sign-in core, security/Defender/firewall, and Windows Update.
+
+# ============================================================================
+# 1. Telemetry & Diagnostics
+# ============================================================================
+
+[[service]]
+service_name = "DiagTrack"
+display_name = "Connected User Experiences and Telemetry"
+tag = "Telemetry"
+plain_english_role = "Collects diagnostic and usage data about Windows and apps and sends it to Microsoft."
+impact_if_disabled = "Stops Windows diagnostic uploads. Windows Insider builds and Feedback Hub diagnostics will stop reporting."
+when_to_keep = "Keep if you are enrolled in the Windows Insider Program or actively submit diagnostics via Feedback Hub."
+safety_level = "Safe"
+presets = { default = "Automatic", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "dmwappushservice"
+display_name = "Device Management Wireless Application Protocol (WAP) Push"
+tag = "Telemetry"
+plain_english_role = "Routes WAP push messages used by telemetry and mobile device management (MDM)."
+impact_if_disabled = "No impact on personal PCs. Only used by corporate MDM servers and telemetry routing."
+when_to_keep = "Keep on work-managed laptops enrolled in Microsoft Intune or corporate MDM."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "diagnosticshub.standardcollector.service"
+display_name = "Microsoft Diagnostics Hub Standard Collector"
+tag = "Telemetry"
+plain_english_role = "Collects low-level performance traces for Visual Studio profiling tools and Windows diagnostics."
+impact_if_disabled = "Visual Studio CPU/memory profiler sessions cannot collect hardware traces until re-enabled."
+when_to_keep = "Keep on Manual if you profile native or .NET apps in Visual Studio."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "DPS"
+display_name = "Diagnostic Policy Service"
+tag = "Telemetry"
+plain_english_role = "Detects and troubleshoots Windows problems like network drops, startup slowdowns, and disk errors."
+impact_if_disabled = "Built-in Windows troubleshooters (network reset wizard, audio troubleshooter) will not run."
+when_to_keep = "Keep if you rely on Windows built-in troubleshooters."
+safety_level = "Conditional"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "WdiServiceHost"
+display_name = "Diagnostic Service Host"
+tag = "Telemetry"
+plain_english_role = "Hosts diagnostic modules running under the Local Service account for the Diagnostic Policy Service."
+impact_if_disabled = "Windows troubleshooters that depend on DPS cannot run."
+when_to_keep = "Keep if you keep Diagnostic Policy Service enabled."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "WdiSystemHost"
+display_name = "Diagnostic System Host"
+tag = "Telemetry"
+plain_english_role = "Hosts system-level diagnostic modules for the Diagnostic Policy Service."
+impact_if_disabled = "System-level Windows troubleshooters cannot run."
+when_to_keep = "Keep if you keep Diagnostic Policy Service enabled."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "WerSvc"
+display_name = "Windows Error Reporting Service"
+tag = "Telemetry"
+plain_english_role = "Logs app crashes, generates crash dumps, and sends error reports to Microsoft."
+impact_if_disabled = "App crashes stop generating Windows Error Reporting logs and crash upload prompts."
+when_to_keep = "Keep on Manual if you debug application crashes or inspect Reliability Monitor."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "PcaSvc"
+display_name = "Program Compatibility Assistant Service"
+tag = "Telemetry"
+plain_english_role = "Monitors older programs for compatibility issues and offers compatibility-mode prompts."
+impact_if_disabled = "Windows will stop automatically suggesting compatibility fixes for legacy installers; manual compatibility settings still work."
+when_to_keep = "Keep if you frequently install legacy Windows 7/8 software."
+safety_level = "Conditional"
+presets = { default = "Automatic", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "RetailDemo"
+display_name = "Retail Demo Service"
+tag = "Telemetry"
+plain_english_role = "Controls retail store display mode for showroom demo PCs."
+impact_if_disabled = "None on normal PCs."
+when_to_keep = "Never needed outside retail showroom units."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "wisvc"
+display_name = "Windows Insider Service"
+tag = "Telemetry"
+plain_english_role = "Manages enrollment and flighting configuration for the Windows Insider Program."
+impact_if_disabled = "Cannot enroll in or receive Windows Insider preview builds."
+when_to_keep = "Keep if you run Windows Insider preview builds."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "TroubleshootingSvc"
+display_name = "Recommended Troubleshooting Service"
+tag = "Telemetry"
+plain_english_role = "Downloads and applies automatic diagnostic fixes pushed by Microsoft."
+impact_if_disabled = "Windows will not automatically download recommended troubleshooting fixes in the background."
+when_to_keep = "Keep if you want Microsoft's automated background troubleshooters."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "DcpSvc"
+display_name = "DataCollectionPublishingService"
+tag = "Telemetry"
+plain_english_role = "Publishes internal telemetry and data collection feeds for Windows diagnostics."
+impact_if_disabled = "No user-facing impact."
+when_to_keep = "Only needed for enterprise diagnostic pipelines."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "MapsBroker"
+display_name = "Downloaded Maps Manager"
+tag = "Telemetry"
+plain_english_role = "Manages offline map downloads and updates for the Windows Maps app."
+impact_if_disabled = "Offline map downloads in Windows Maps stop updating. Web maps in browsers are unaffected."
+when_to_keep = "Keep only if you use offline maps in the Microsoft Maps app."
+safety_level = "Safe"
+presets = { default = "AutomaticDelayed", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "lfsvc"
+display_name = "Geolocation Service"
+tag = "Telemetry"
+plain_english_role = "Tracks the PC's physical location via Wi-Fi and IP for apps, Weather, and automatic time zone."
+impact_if_disabled = "Apps cannot read system location, Find My Device location fails, and automatic time zone detection stops."
+when_to_keep = "Keep if you travel with a laptop and use automatic time zone or Find My Device."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "Wecsvc"
+display_name = "Windows Event Collector"
+tag = "Telemetry"
+plain_english_role = "Collects event logs forwarded from remote Windows machines on a corporate network."
+impact_if_disabled = "No impact on standalone home PCs."
+when_to_keep = "Keep only if this PC acts as a centralized Windows Event Forwarding collector."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+# ============================================================================
+# 2. Gaming & Xbox
+# ============================================================================
+
+[[service]]
+service_name = "XblAuthManager"
+display_name = "Xbox Live Auth Manager"
+tag = "Gaming"
+plain_english_role = "Handles Xbox Live sign-in tokens for Microsoft Store games, Game Pass, and Minecraft."
+impact_if_disabled = "Xbox app, PC Game Pass, Forza, Sea of Thieves, and Minecraft Bedrock cannot sign in."
+when_to_keep = "Keep if you play any Xbox, Game Pass, or Microsoft Store games."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "XblGameSave"
+display_name = "Xbox Live Game Save"
+tag = "Gaming"
+plain_english_role = "Syncs cloud save files for Xbox and Microsoft Store games."
+impact_if_disabled = "Cloud saves stop syncing for Xbox and Game Pass titles."
+when_to_keep = "Keep if you play Xbox or PC Game Pass games."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "XboxGipSvc"
+display_name = "Xbox Accessory Management Service"
+tag = "Gaming"
+plain_english_role = "Manages Xbox controllers, wireless adapters, and controller firmware updates."
+impact_if_disabled = "Xbox wireless adapters and controller accessories may fail to connect or update."
+when_to_keep = "Keep if you use an Xbox controller on PC."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "XboxNetApiSvc"
+display_name = "Xbox Live Networking Service"
+tag = "Gaming"
+plain_english_role = "Provides multiplayer networking and party chat connectivity for Xbox Live games."
+impact_if_disabled = "Online multiplayer and party chat stop working in Xbox / Game Pass games."
+when_to_keep = "Keep if you play online Xbox or Game Pass games."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "BcastDVRUserService"
+display_name = "GameDVR and Broadcast User Service"
+tag = "Gaming"
+per_user = true
+plain_english_role = "Per-user service for Xbox Game Bar screen recording and background clip capture."
+impact_if_disabled = "Game Bar clip capture and background DVR stop working. OBS, ShadowPlay, and AMD ReLive are unaffected."
+when_to_keep = "Keep if you record clips with Windows Game Bar (Win+Alt+G)."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "CaptureService"
+display_name = "CaptureService"
+tag = "Gaming"
+per_user = true
+plain_english_role = "Per-user screen capture helper used by Game Bar and some UWP capture APIs."
+impact_if_disabled = "Game Bar capture and certain UWP screen recording tools may fail."
+when_to_keep = "Keep if you use Game Bar or UWP screen-capture apps."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "GameInputSvc"
+display_name = "GameInput Service"
+tag = "Gaming"
+plain_english_role = "Microsoft's modern unified input service for gamepads, joysticks, and gaming peripherals."
+impact_if_disabled = "Modern games using the GameInput API may not detect controllers."
+when_to_keep = "Keep if you play games with controllers or modern peripherals."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "GamingServices"
+display_name = "Gaming Services"
+tag = "Gaming"
+plain_english_role = "Installs, launches, and manages PC Game Pass and Microsoft Store games."
+impact_if_disabled = "Microsoft Store and Game Pass games will fail to launch or install."
+when_to_keep = "Keep if you use PC Game Pass or own games on the Microsoft Store."
+safety_level = "Conditional"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "GamingServicesNet"
+display_name = "Gaming Services Network"
+tag = "Gaming"
+plain_english_role = "Companion networking driver service for Microsoft Gaming Services."
+impact_if_disabled = "PC Game Pass downloads and launches may fail."
+when_to_keep = "Keep if you use PC Game Pass or Microsoft Store games."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "MixedRealityOpenXRSvc"
+display_name = "Windows Mixed Reality OpenXR Service"
+tag = "Gaming"
+plain_english_role = "Provides OpenXR runtime support for Windows Mixed Reality VR headsets."
+impact_if_disabled = "Windows Mixed Reality VR headsets will not work. SteamVR and Meta Quest Link are unaffected."
+when_to_keep = "Keep only if you own a Windows Mixed Reality headset."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+# ============================================================================
+# 3. Storage & Indexing
+# ============================================================================
+
+[[service]]
+service_name = "SysMain"
+display_name = "SysMain (Superfetch)"
+tag = "Storage"
+plain_english_role = "Preloads frequently used apps into free RAM to speed up launches; can cause background disk churn on HDDs."
+impact_if_disabled = "Apps launch normally from fast SSDs with less background disk I/O; cold launches on mechanical HDDs may be slightly slower."
+when_to_keep = "Keep on HDD systems or if you want predictive RAM preloading."
+safety_level = "Conditional"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "WSearch"
+display_name = "Windows Search"
+tag = "Storage"
+plain_english_role = "Indexes files, Start menu items, and Outlook emails in the background for fast searches."
+impact_if_disabled = "File Explorer search becomes much slower and Outlook desktop search stops working. Start menu still finds installed apps."
+when_to_keep = "Keep if you search files in Explorer or use Microsoft Outlook desktop."
+safety_level = "Conditional"
+presets = { default = "AutomaticDelayed", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "defragsvc"
+display_name = "Optimize Drives"
+tag = "Storage"
+plain_english_role = "Runs scheduled SSD TRIM and HDD defragmentation."
+impact_if_disabled = "Automatic SSD TRIM and disk optimization stop running, which can degrade SSD write speed over time."
+when_to_keep = "Keep on Manual so Windows can run scheduled SSD TRIM."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "VSS"
+display_name = "Volume Shadow Copy"
+tag = "Storage"
+plain_english_role = "Creates point-in-time snapshots of drives for System Restore and backup tools."
+impact_if_disabled = "System Restore points (including SysCleanX's own restore-point option) and backup software will fail."
+when_to_keep = "Keep on Manual so System Restore points and backups work."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "swprv"
+display_name = "Microsoft Software Shadow Copy Provider"
+tag = "Storage"
+plain_english_role = "Software provider used by Volume Shadow Copy to take drive snapshots."
+impact_if_disabled = "System Restore and drive-image backup tools fail."
+when_to_keep = "Keep on Manual alongside VSS."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "vds"
+display_name = "Virtual Disk"
+tag = "Storage"
+plain_english_role = "Manages disks, partitions, volumes, and Disk Management / diskpart tools."
+impact_if_disabled = "Disk Management, diskpart, and USB formatting tools stop working."
+when_to_keep = "Keep on Manual (it only runs when managing disks)."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "StorSvc"
+display_name = "Storage Service"
+tag = "Storage"
+plain_english_role = "Handles Storage Sense, external drive notifications, and removable storage policies."
+impact_if_disabled = "Storage Sense and some Settings → Storage views stop working."
+when_to_keep = "Keep if you use Windows Settings → Storage or Storage Sense."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "TieringEngineService"
+display_name = "Storage Tiers Management"
+tag = "Storage"
+plain_english_role = "Optimizes file placement on multi-tier Storage Spaces pools (SSD + HDD tiering)."
+impact_if_disabled = "No impact unless you use Windows Storage Spaces with tiered pools."
+when_to_keep = "Keep only if you use tiered Windows Storage Spaces."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "smphost"
+display_name = "Microsoft Storage Spaces SMP"
+tag = "Storage"
+plain_english_role = "Storage management provider for Windows Storage Spaces pools."
+impact_if_disabled = "Storage Spaces administration stops working. Standard single-disk NTFS drives are unaffected."
+when_to_keep = "Keep if you use Windows Storage Spaces."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "SDRSVC"
+display_name = "Windows Backup"
+tag = "Storage"
+plain_english_role = "Legacy Windows 7 Backup and Restore / System Image Creation service."
+impact_if_disabled = "Legacy Control Panel system image backup stops working. System Restore and third-party backups are unaffected."
+when_to_keep = "Keep if you use Control Panel → Backup and Restore (Windows 7)."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "wbengine"
+display_name = "Block Level Backup Engine Service"
+tag = "Storage"
+plain_english_role = "Performs block-level disk backups for Windows Backup."
+impact_if_disabled = "Windows System Image Backup cannot run."
+when_to_keep = "Keep if you create Windows system image backups."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "fhsvc"
+display_name = "File History Service"
+tag = "Storage"
+plain_english_role = "Backs up user library folders periodically when Windows File History is enabled."
+impact_if_disabled = "Windows File History automatic backups stop running."
+when_to_keep = "Keep if you back up folders with Windows File History."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "MSiSCSI"
+display_name = "Microsoft iSCSI Initiator Service"
+tag = "Storage"
+plain_english_role = "Connects Windows to remote iSCSI SAN network storage targets."
+impact_if_disabled = "No impact unless you mount iSCSI network block storage."
+when_to_keep = "Keep only if you connect to an iSCSI NAS/SAN."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "ShellHWDetection"
+display_name = "Shell Hardware Detection"
+tag = "Storage"
+plain_english_role = "Provides AutoPlay prompts and hardware notifications when plugging in USB drives or discs."
+impact_if_disabled = "AutoPlay popups stop appearing when connecting USB sticks or cameras; drives still mount in Explorer."
+when_to_keep = "Keep if you want AutoPlay notifications for removable media."
+safety_level = "Conditional"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+# ============================================================================
+# 4. Print & Peripherals
+# ============================================================================
+
+[[service]]
+service_name = "Spooler"
+display_name = "Print Spooler"
+tag = "Print"
+plain_english_role = "Queues print jobs for physical printers and virtual printers such as Microsoft Print to PDF."
+impact_if_disabled = "Printing and Microsoft Print to PDF will stop working completely."
+when_to_keep = "Keep if you print documents or use Microsoft Print to PDF."
+safety_level = "Conditional"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "Disabled" }
+
+[[service]]
+service_name = "PrintNotify"
+display_name = "Printer Extensions and Notifications"
+tag = "Print"
+plain_english_role = "Shows printer status popups (low ink, paper jam) and vendor print dialogs."
+impact_if_disabled = "Custom printer notifications stop; basic printing still works if Spooler is running."
+when_to_keep = "Keep if you rely on printer status popups or vendor print extensions."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "PrintWorkflowUserSvc"
+display_name = "PrintWorkflow"
+tag = "Print"
+per_user = true
+plain_english_role = "Per-user workflow host for modern UWP / Store app printing."
+impact_if_disabled = "Printing from Microsoft Store apps may fail."
+when_to_keep = "Keep if you print from Windows apps."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "Fax"
+display_name = "Fax"
+tag = "Print"
+plain_english_role = "Enables sending and receiving faxes via a dial-up fax modem."
+impact_if_disabled = "Windows Fax and Scan cannot send faxes. Scanning is unaffected."
+when_to_keep = "Keep only if you use a physical fax modem."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "stisvc"
+display_name = "Windows Image Acquisition (WIA)"
+tag = "Print"
+plain_english_role = "Provides scanning support for flatbed scanners and multifunction printers."
+impact_if_disabled = "Document scanners stop working in Windows Scan and image apps."
+when_to_keep = "Keep if you have a scanner or all-in-one printer."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "WiaRpc"
+display_name = "Still Image Acquisition Events"
+tag = "Print"
+plain_english_role = "Launches apps when physical scan buttons on a scanner are pressed."
+impact_if_disabled = "Hardware scan buttons on scanners stop launching apps; scanning from software still works."
+when_to_keep = "Keep if you use physical scan buttons on your scanner."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "SCardSvr"
+display_name = "Smart Card"
+tag = "Print"
+plain_english_role = "Manages access to physical smart card readers (CAC/PIV cards, banking tokens)."
+impact_if_disabled = "Smart card login and certificate readers stop working. FIDO2 USB security keys are unaffected."
+when_to_keep = "Keep if you sign in with a physical smart card reader."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "ScDeviceEnum"
+display_name = "Smart Card Device Enumeration Service"
+tag = "Print"
+plain_english_role = "Creates software device nodes for smart card readers."
+impact_if_disabled = "Smart card readers are not enumerated."
+when_to_keep = "Keep if you use a smart card reader."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "SCPolicySvc"
+display_name = "Smart Card Removal Policy"
+tag = "Print"
+plain_english_role = "Locks the desktop automatically when a smart card is removed from its reader."
+impact_if_disabled = "No impact unless you enforce smart card removal lock policies."
+when_to_keep = "Keep if you use smart card sign-in policies."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "TabletInputService"
+display_name = "Touch Keyboard and Handwriting Panel Service"
+tag = "Print"
+plain_english_role = "Powers the on-screen touch keyboard, emoji picker (Win+.), and stylus handwriting input."
+impact_if_disabled = "Touch keyboard, stylus handwriting, and on some Windows builds the Win+. emoji panel stop working."
+when_to_keep = "Keep on touchscreens, tablets, 2-in-1s, or if you use the Win+. emoji picker."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "TextInputManagementService"
+display_name = "Text Input Management Service"
+tag = "Print"
+plain_english_role = "Handles IMEs, emoji panel, voice typing, and modern text input across Windows 11."
+impact_if_disabled = "Non-Latin IMEs, emoji picker, clipboard history, and Start menu typing can break."
+when_to_keep = "Keep enabled on Windows 10/11."
+safety_level = "Caution"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "PenService"
+display_name = "Pen Service"
+tag = "Print"
+per_user = true
+plain_english_role = "Per-user service supporting Windows Ink pens and styluses."
+impact_if_disabled = "Stylus buttons and Windows Ink features stop working."
+when_to_keep = "Keep if you use a stylus or drawing tablet with Windows Ink."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "SensrSvc"
+display_name = "Sensor Monitoring Service"
+tag = "Print"
+plain_english_role = "Monitors ambient light sensors for automatic screen brightness adjustment."
+impact_if_disabled = "Adaptive screen brightness stops reacting to room light. Manual brightness still works."
+when_to_keep = "Keep on laptops with auto-brightness sensors."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "SensorService"
+display_name = "Sensor Service"
+tag = "Print"
+plain_english_role = "Manages orientation, accelerometer, and proximity sensors on tablets and 2-in-1 laptops."
+impact_if_disabled = "Automatic screen rotation stops working on tablets and convertible laptops."
+when_to_keep = "Keep on 2-in-1 laptops or tablets."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "SensorDataService"
+display_name = "Sensor Data Service"
+tag = "Print"
+plain_english_role = "Delivers hardware sensor readings (accelerometer, compass, ambient light) to Windows."
+impact_if_disabled = "Hardware sensors stop reporting data."
+when_to_keep = "Keep on tablets or laptops with orientation/light sensors."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "DeviceAssociationService"
+display_name = "Device Association Service"
+tag = "Print"
+plain_english_role = "Pairs Bluetooth, Wi-Fi Direct, Miracast, and network devices with Windows."
+impact_if_disabled = "Pairing new Bluetooth devices, wireless displays, or network printers fails."
+when_to_keep = "Keep if you pair Bluetooth or wireless devices."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+# ============================================================================
+# 5. Bluetooth, Audio, Camera & Biometrics
+# ============================================================================
+
+[[service]]
+service_name = "bthserv"
+display_name = "Bluetooth Support Service"
+tag = "Hardware"
+plain_english_role = "Discovers, pairs, and manages Bluetooth peripherals (headphones, mice, keyboards, controllers)."
+impact_if_disabled = "All Bluetooth devices stop working."
+when_to_keep = "Keep if you use any Bluetooth headphones, mouse, keyboard, or controller."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "BTAGService"
+display_name = "Bluetooth Audio Gateway Service"
+tag = "Hardware"
+plain_english_role = "Supports hands-free profile (microphone + call audio) on Bluetooth headsets."
+impact_if_disabled = "Bluetooth headset microphones and hands-free call audio stop working; stereo output may still work."
+when_to_keep = "Keep if you use Bluetooth headsets or earbuds."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "BluetoothUserService"
+display_name = "Bluetooth User Support Service"
+tag = "Hardware"
+per_user = true
+plain_english_role = "Per-user Bluetooth helper managing headset volume sync, battery indicators, and quick pairing."
+impact_if_disabled = "Bluetooth battery level reporting and user-session Bluetooth features stop working."
+when_to_keep = "Keep if you use Bluetooth devices."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "BthAvctpSvc"
+display_name = "AVCTP Service"
+tag = "Hardware"
+plain_english_role = "Handles media play/pause/skip buttons on Bluetooth headphones and speakers."
+impact_if_disabled = "Bluetooth media control buttons stop working."
+when_to_keep = "Keep if you use Bluetooth audio."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "NaturalAuthentication"
+display_name = "Natural Authentication"
+tag = "Hardware"
+plain_english_role = "Supports Dynamic Lock (auto-locking your PC when your paired phone walks out of Bluetooth range)."
+impact_if_disabled = "Dynamic Lock stops working. Regular password, PIN, and Windows Hello sign-in are unaffected."
+when_to_keep = "Keep only if you use Windows Dynamic Lock."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "Audiosrv"
+display_name = "Windows Audio"
+tag = "Hardware"
+plain_english_role = "Manages all sound playback and microphone recording in Windows."
+impact_if_disabled = "All sound output and microphone input stop working completely."
+when_to_keep = "Keep enabled unless this is a headless server with no audio."
+safety_level = "Critical"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "AudioEndpointBuilder"
+display_name = "Windows Audio Endpoint Builder"
+tag = "Hardware"
+plain_english_role = "Detects and configures speakers, headphones, HDMI audio, and microphones for Windows Audio."
+impact_if_disabled = "Windows Audio cannot find any playback or recording devices."
+when_to_keep = "Keep enabled whenever you need sound."
+safety_level = "Critical"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "FrameServer"
+display_name = "Windows Camera Frame Server"
+tag = "Hardware"
+plain_english_role = "Allows multiple apps (and Windows Hello face unlock) to share access to webcams."
+impact_if_disabled = "Webcams stop working in browsers, Zoom, Teams, Discord, and Windows Hello Face."
+when_to_keep = "Keep if you use a webcam or Windows Hello Face."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "FrameServerMonitor"
+display_name = "Windows Camera Frame Server Monitor"
+tag = "Hardware"
+plain_english_role = "Monitors camera usage privacy indicators and frame server health."
+impact_if_disabled = "Camera privacy notifications and camera recovery may not work properly."
+when_to_keep = "Keep if you have a webcam."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "WbioSrvc"
+display_name = "Windows Biometric Service"
+tag = "Hardware"
+plain_english_role = "Powers fingerprint readers and Windows Hello facial recognition sign-in."
+impact_if_disabled = "Fingerprint and face login stop working; password and PIN login still work."
+when_to_keep = "Keep if you sign in with fingerprint or Windows Hello Face."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "PhoneSvc"
+display_name = "Phone Service"
+tag = "Hardware"
+plain_english_role = "Manages telephony state for cellular modems and Phone Link calls."
+impact_if_disabled = "Phone Link calling and cellular modem dialing stop working."
+when_to_keep = "Keep if you use Phone Link calls or a cellular SIM laptop."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "SEMgrSvc"
+display_name = "Payments and NFC/SE Manager"
+tag = "Hardware"
+plain_english_role = "Manages NFC tap-to-pair hardware and Secure Element payment chips."
+impact_if_disabled = "NFC readers stop working. Most desktops and laptops have no NFC hardware."
+when_to_keep = "Keep only if your laptop has an NFC reader you use."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "WalletService"
+display_name = "WalletService"
+tag = "Hardware"
+plain_english_role = "Legacy Microsoft Wallet payment storage service (discontinued)."
+impact_if_disabled = "None on modern Windows 10/11."
+when_to_keep = "No longer needed."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "RmSvc"
+display_name = "Radio Management Service"
+tag = "Hardware"
+plain_english_role = "Controls Airplane Mode and toggles Wi-Fi/Bluetooth/cellular radios."
+impact_if_disabled = "Airplane Mode switch and quick Wi-Fi/Bluetooth radio toggles in Settings may stop responding."
+when_to_keep = "Keep on laptops or any PC with Wi-Fi or Bluetooth."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "DisplayEnhancementService"
+display_name = "Display Enhancement Service"
+tag = "Hardware"
+plain_english_role = "Handles laptop brightness sliders, Night Light, and content-adaptive brightness."
+impact_if_disabled = "Brightness controls and Night Light may stop working on laptops."
+when_to_keep = "Keep on laptops or if you use Night Light / HDR."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "DispBrokerDesktopSvc"
+display_name = "Display Policy Service"
+tag = "Hardware"
+plain_english_role = "Manages multi-monitor display profiles, DPI scaling, and projector/dock switching."
+impact_if_disabled = "Multi-monitor layouts, DisplayPort wake, and monitor switching can break."
+when_to_keep = "Keep enabled on all desktop and laptop PCs."
+safety_level = "Caution"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "GraphicsPerfSvc"
+display_name = "GraphicsPerfSvc"
+tag = "Hardware"
+plain_english_role = "Collects GPU performance telemetry for DirectX diagnostic monitors."
+impact_if_disabled = "No impact on gaming or normal GPU usage; some Task Manager or DX diagnostic counters may not report."
+when_to_keep = "Keep on Manual if you profile DirectX workloads."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "DeviceInstall"
+display_name = "Device Install Service"
+tag = "Hardware"
+plain_english_role = "Installs drivers automatically when new USB or PCIe hardware is connected."
+impact_if_disabled = "New USB devices, monitors, or drivers will fail to install."
+when_to_keep = "Keep on Manual so plug-and-play drivers work."
+safety_level = "Critical"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "WPDBusEnum"
+display_name = "Portable Device Enumerator Service"
+tag = "Hardware"
+plain_english_role = "Enforces group policy and sync access for MTP portable devices (phones, cameras, e-readers)."
+impact_if_disabled = "Transferring photos or files over USB from Android/iOS phones may stop working."
+when_to_keep = "Keep if you plug phones or cameras into your PC via USB."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+# ============================================================================
+# 6. Network & Remote Access
+# ============================================================================
+
+[[service]]
+service_name = "LanmanServer"
+display_name = "Server"
+tag = "Network"
+plain_english_role = "Allows this PC to share local files and printers with other devices on your network (SMB server)."
+impact_if_disabled = "Other computers cannot access shared folders on this PC. Outgoing access to NAS/shares still works."
+when_to_keep = "Keep if you share folders or printers from this PC on your LAN."
+safety_level = "Conditional"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "LanmanWorkstation"
+display_name = "Workstation"
+tag = "Network"
+plain_english_role = "Connects this PC to network shared folders (SMB/NAS) and domain resources."
+impact_if_disabled = "Cannot open \\\\server\\share folders, NAS shares, or mapped network drives."
+when_to_keep = "Keep if you access NAS devices, network shares, or a corporate domain."
+safety_level = "Caution"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "Manual" }
+
+[[service]]
+service_name = "lmhosts"
+display_name = "TCP/IP NetBIOS Helper"
+tag = "Network"
+plain_english_role = "Resolves legacy NetBIOS names on local Windows networks."
+impact_if_disabled = "Older SMB shares referenced by NetBIOS name (without DNS) may not resolve; modern IP/DNS shares still work."
+when_to_keep = "Keep if you connect to older Windows file shares or a local corporate LAN."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "FDResPub"
+display_name = "Function Discovery Resource Publication"
+tag = "Network"
+plain_english_role = "Broadcasts this PC's presence so it appears in other PCs' Network Explorer window."
+impact_if_disabled = "Other PCs will not auto-discover this PC in Network browsing; direct IP/hostname connections still work."
+when_to_keep = "Keep if you want this PC discoverable on your home or office LAN."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "fdPHost"
+display_name = "Function Discovery Provider Host"
+tag = "Network"
+plain_english_role = "Discovers network printers, NAS devices, and other PCs on your local network."
+impact_if_disabled = "Network discovery in File Explorer and automatic network printer discovery stop."
+when_to_keep = "Keep if you use network printers or browse devices in Network Explorer."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "SSDPSRV"
+display_name = "SSDP Discovery"
+tag = "Network"
+plain_english_role = "Discovers UPnP and DLNA devices (smart TVs, media servers, routers) on your local network."
+impact_if_disabled = "DLNA casting, smart-TV discovery, and UPnP device browsing in Windows stop."
+when_to_keep = "Keep if you cast media to smart TVs or use DLNA/UPnP devices."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "upnphost"
+display_name = "UPnP Device Host"
+tag = "Network"
+plain_english_role = "Allows this PC to host UPnP devices for other machines on the local network."
+impact_if_disabled = "Stops hosting UPnP devices. Almost never needed on home PCs."
+when_to_keep = "Keep only if software on this PC advertises a UPnP server."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "WMPNetworkSvc"
+display_name = "Windows Media Player Network Sharing Service"
+tag = "Network"
+plain_english_role = "Shares your Windows Media Player library over the local network via DLNA."
+impact_if_disabled = "Stops background DLNA sharing from legacy Windows Media Player."
+when_to_keep = "Keep only if you stream media from Windows Media Player to a TV or console."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "SharedAccess"
+display_name = "Internet Connection Sharing (ICS)"
+tag = "Network"
+plain_english_role = "Shares this PC's internet connection with other devices over Wi-Fi hotspot or Ethernet."
+impact_if_disabled = "Windows Mobile Hotspot and Internet Connection Sharing stop working."
+when_to_keep = "Keep if you use Windows Mobile Hotspot."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "icssvc"
+display_name = "Windows Mobile Hotspot Service"
+tag = "Network"
+plain_english_role = "Powers the Mobile Hotspot feature in Windows Settings."
+impact_if_disabled = "Cannot turn your PC into a Wi-Fi hotspot."
+when_to_keep = "Keep if you share your PC's internet via Mobile Hotspot."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "RasMan"
+display_name = "Remote Access Connection Manager"
+tag = "Network"
+plain_english_role = "Manages built-in Windows VPN connections (L2TP, IKEv2, PPTP, SSTP) and dial-up links."
+impact_if_disabled = "Built-in Windows VPN connections stop working. WireGuard and OpenVPN apps are usually unaffected."
+when_to_keep = "Keep if you connect to a VPN configured in Windows Settings."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "RasAuto"
+display_name = "Remote Access Auto Connection Manager"
+tag = "Network"
+plain_english_role = "Automatically dials a remote VPN/dial-up link when a program requests an unreachable address."
+impact_if_disabled = "Auto-dialing legacy VPN/modem links stops; manual VPN connections still work."
+when_to_keep = "Keep only if you use auto-dial VPN links."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "RemoteAccess"
+display_name = "Routing and Remote Access"
+tag = "Network"
+plain_english_role = "Provides enterprise LAN/WAN routing and incoming dial-in VPN hosting."
+impact_if_disabled = "None on personal PCs (disabled by default on Windows 10/11)."
+when_to_keep = "Only used on Windows routing servers."
+safety_level = "Safe"
+presets = { default = "Disabled", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "TermService"
+display_name = "Remote Desktop Services"
+tag = "Network"
+plain_english_role = "Allows incoming Remote Desktop (RDP) connections to this PC."
+impact_if_disabled = "Cannot connect to this PC via Remote Desktop. Outgoing mstsc.exe connections to other PCs still work."
+when_to_keep = "Keep if you connect into this PC using Remote Desktop."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "SessionEnv"
+display_name = "Remote Desktop Configuration"
+tag = "Network"
+plain_english_role = "Configures session settings for incoming Remote Desktop connections."
+impact_if_disabled = "Incoming Remote Desktop connections cannot be configured."
+when_to_keep = "Keep if you use incoming Remote Desktop."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "UmRdpService"
+display_name = "Remote Desktop Services UserMode Port Redirector"
+tag = "Network"
+plain_english_role = "Redirects local drives, printers, and clipboards inside Remote Desktop sessions."
+impact_if_disabled = "Printer and drive redirection in incoming RDP sessions stops."
+when_to_keep = "Keep if you use incoming Remote Desktop."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "RemoteRegistry"
+display_name = "Remote Registry"
+tag = "Network"
+plain_english_role = "Allows remote administrators to edit this PC's registry over the network."
+impact_if_disabled = "Improves security; remote registry editing is blocked."
+when_to_keep = "Keep only if enterprise IT tools remotely query your registry."
+safety_level = "Safe"
+presets = { default = "Disabled", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "WinRM"
+display_name = "Windows Remote Management (WS-Management)"
+tag = "Network"
+plain_english_role = "Enables remote PowerShell management and Ansible/WS-Man administration."
+impact_if_disabled = "Incoming remote PowerShell sessions stop working."
+when_to_keep = "Keep if you remotely manage this PC with PowerShell Remoting or Ansible."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "IKEEXT"
+display_name = "IKE and AuthIP IPsec Keying Modules"
+tag = "Network"
+plain_english_role = "Negotiates encryption keys for IPsec and IKEv2/L2TP VPN connections."
+impact_if_disabled = "IPsec, L2TP, and IKEv2 VPN tunnels fail to connect."
+when_to_keep = "Keep if you use IPsec/IKEv2/L2TP VPNs."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "PolicyAgent"
+display_name = "IPsec Policy Agent"
+tag = "Network"
+plain_english_role = "Enforces IPsec network security policies and VPN encryption rules."
+impact_if_disabled = "IPsec and L2TP/IPsec VPNs stop working."
+when_to_keep = "Keep if you use IPsec or L2TP VPNs."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "iphlpsvc"
+display_name = "IP Helper"
+tag = "Network"
+plain_english_role = "Provides IPv6 transition technologies (6to4, Teredo, IP-HTTPS) and network connectivity helpers."
+impact_if_disabled = "Teredo (used by some Xbox/P2P games) and IPv6 tunneling stop; native IPv4/IPv6 still works."
+when_to_keep = "Keep if you play Xbox Live / P2P games or use IPv6 tunnels."
+safety_level = "Conditional"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "Dnscache"
+display_name = "DNS Client"
+tag = "Network"
+plain_english_role = "Caches DNS domain lookups so websites and apps resolve names quickly."
+impact_if_disabled = "Name resolution breaks or slows dramatically across Windows and browsers."
+when_to_keep = "Keep enabled on every networked PC."
+safety_level = "Critical"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "Dhcp"
+display_name = "DHCP Client"
+tag = "Network"
+plain_english_role = "Automatically obtains IP addresses and DNS servers from your router."
+impact_if_disabled = "PC loses internet access unless you configure static IP addresses manually."
+when_to_keep = "Keep enabled on virtually all PCs."
+safety_level = "Critical"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "NlaSvc"
+display_name = "Network Location Awareness"
+tag = "Network"
+plain_english_role = "Detects whether you are online and classifies networks as Public, Private, or Domain."
+impact_if_disabled = "Tray network icon shows offline, firewall profiles misclassify, and apps think there is no internet."
+when_to_keep = "Keep enabled."
+safety_level = "Critical"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "netprofm"
+display_name = "Network List Service"
+tag = "Network"
+plain_english_role = "Tracks network names, connection status, and Private/Public network profiles."
+impact_if_disabled = "Settings → Network & Internet and the taskbar network indicator stop working properly."
+when_to_keep = "Keep enabled."
+safety_level = "Critical"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "WlanSvc"
+display_name = "WLAN AutoConfig"
+tag = "Network"
+plain_english_role = "Manages Wi-Fi adapters, scanning for wireless networks, and connecting to Wi-Fi."
+impact_if_disabled = "All Wi-Fi connectivity stops immediately. Ethernet is unaffected."
+when_to_keep = "Keep on any laptop or desktop using Wi-Fi."
+safety_level = "Conditional"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "WwanSvc"
+display_name = "WWAN AutoConfig"
+tag = "Network"
+plain_english_role = "Manages built-in 4G/5G cellular SIM modems in laptops."
+impact_if_disabled = "Cellular mobile broadband stops working. Wi-Fi and Ethernet are unaffected."
+when_to_keep = "Keep only if your laptop has a cellular LTE/5G SIM slot you use."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "W32Time"
+display_name = "Windows Time"
+tag = "Network"
+plain_english_role = "Syncs your PC clock with internet NTP time servers."
+impact_if_disabled = "Clock can drift over weeks, which eventually breaks HTTPS certificates and 2FA codes."
+when_to_keep = "Keep on Manual so Windows can periodically sync your clock."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "WinHttpAutoProxySvc"
+display_name = "WinHTTP Web Proxy Auto-Discovery Service"
+tag = "Network"
+plain_english_role = "Resolves automatic proxy scripts (WPAD/PAC) and system HTTP settings used by Windows and apps."
+impact_if_disabled = "Windows Update, Store, and apps using WinHTTP may fail to resolve proxy/network settings."
+when_to_keep = "Keep on Manual."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "Manual" }
+
+[[service]]
+service_name = "AJRouter"
+display_name = "AllJoyn Router Service"
+tag = "Network"
+plain_english_role = "Legacy IoT local-network routing protocol (AllJoyn) rarely used on modern Windows."
+impact_if_disabled = "No impact on normal PCs."
+when_to_keep = "Only needed for legacy AllJoyn smart-home devices."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "WebClient"
+display_name = "WebClient"
+tag = "Network"
+plain_english_role = "Allows Windows Explorer to mount WebDAV cloud folders as drive letters."
+impact_if_disabled = "WebDAV network drives stop working. Normal web browsing and SMB shares are unaffected."
+when_to_keep = "Keep only if you mount SharePoint or Nextcloud via WebDAV."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "QWAVE"
+display_name = "Quality Windows Audio Video Experience"
+tag = "Network"
+plain_english_role = "Prioritizes home-network audio/video streaming packets for legacy Media Center/Miracast apps."
+impact_if_disabled = "Minimal impact; modern streaming apps manage their own buffering."
+when_to_keep = "Keep if you use legacy Windows media streaming."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "lltdsvc"
+display_name = "Link-Layer Topology Discovery Mapper"
+tag = "Network"
+plain_english_role = "Generates a local network map of routers and PCs for diagnostics."
+impact_if_disabled = "No impact on internet or file sharing."
+when_to_keep = "Rarely needed on modern Windows."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "PNRPsvc"
+display_name = "Peer Name Resolution Protocol"
+tag = "Network"
+plain_english_role = "Legacy peer-to-peer serverless name resolution (originally for HomeGroup and Remote Assistance)."
+impact_if_disabled = "No impact on normal networking."
+when_to_keep = "Only needed for legacy Windows P2P apps."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "p2psvc"
+display_name = "Peer Networking Grouping"
+tag = "Network"
+plain_english_role = "Legacy multi-party peer networking protocol."
+impact_if_disabled = "No impact on modern Windows 10/11."
+when_to_keep = "Only needed for legacy Windows P2P apps."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "p2pimsvc"
+display_name = "Peer Networking Identity Manager"
+tag = "Network"
+plain_english_role = "Provides identity services for legacy Peer Networking Grouping."
+impact_if_disabled = "No impact on modern Windows 10/11."
+when_to_keep = "Only needed for legacy Windows P2P apps."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+# ============================================================================
+# 7. Apps, Store & Cloud
+# ============================================================================
+
+[[service]]
+service_name = "AppXSvc"
+display_name = "AppX Deployment Service (AppXSVC)"
+tag = "Apps"
+plain_english_role = "Installs, updates, and repairs Microsoft Store apps, winget packages, and built-in Windows apps."
+impact_if_disabled = "Microsoft Store, Start menu apps, Settings components, and AppX installations break."
+when_to_keep = "Keep enabled on all Windows 10/11 PCs."
+safety_level = "Critical"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "ClipSVC"
+display_name = "Client License Service (ClipSVC)"
+tag = "Apps"
+plain_english_role = "Validates licenses for Microsoft Store apps and built-in UWP components."
+impact_if_disabled = "Microsoft Store apps and games fail to launch with license errors."
+when_to_keep = "Keep enabled if you use any Store apps or games."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "LicenseManager"
+display_name = "Windows License Manager Service"
+tag = "Apps"
+plain_english_role = "Provides infrastructure for validating Microsoft Store and Windows app licenses."
+impact_if_disabled = "Store apps and games can fail to open or update."
+when_to_keep = "Keep on Manual."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "InstallService"
+display_name = "Microsoft Store Install Service"
+tag = "Apps"
+plain_english_role = "Downloads and installs app updates from the Microsoft Store."
+impact_if_disabled = "Cannot download or update Microsoft Store apps (including Photos, Terminal, Calculator, and codecs)."
+when_to_keep = "Keep on Manual so Store installs work when needed."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "TokenBroker"
+display_name = "Web Account Manager"
+tag = "Apps"
+plain_english_role = "Handles sign-in tokens for Microsoft accounts, Entra ID (work/school), Store, and Office 365."
+impact_if_disabled = "Microsoft account sign-in breaks across Store, Office, OneDrive, and Settings."
+when_to_keep = "Keep enabled if you sign in to any Microsoft or work/school account."
+safety_level = "Critical"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "wlidsvc"
+display_name = "Microsoft Account Sign-in Assistant"
+tag = "Apps"
+plain_english_role = "Authenticates Microsoft accounts for Windows sign-in, Store, Xbox, and Office."
+impact_if_disabled = "Microsoft account authentication fails in Windows apps and Xbox."
+when_to_keep = "Keep on Manual."
+safety_level = "Critical"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "WpnService"
+display_name = "Windows Push Notifications System Service"
+tag = "Apps"
+plain_english_role = "Delivers taskbar toast notifications and Action Center alerts from Windows and apps."
+impact_if_disabled = "All Windows notifications and Action Center alerts stop appearing."
+when_to_keep = "Keep enabled if you want desktop notifications."
+safety_level = "Caution"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "WpnUserService"
+display_name = "Windows Push Notifications User Service"
+tag = "Apps"
+per_user = true
+plain_english_role = "Per-user session service that displays toast notifications and live tiles."
+impact_if_disabled = "Desktop toast notifications stop appearing for your account."
+when_to_keep = "Keep enabled if you want desktop notifications."
+safety_level = "Caution"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "AppReadiness"
+display_name = "App Readiness"
+tag = "Apps"
+plain_english_role = "Prepares apps when a user signs in for the first time or after Windows updates."
+impact_if_disabled = "New user accounts or post-update logins can take longer or miss built-in apps."
+when_to_keep = "Keep on Manual."
+safety_level = "Caution"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "StateRepository"
+display_name = "State Repository Service"
+tag = "Apps"
+plain_english_role = "Maintains the core database of installed UWP packages, Start menu tiles, and file associations."
+impact_if_disabled = "Start menu, taskbar, Settings, and all modern Windows apps fail to start."
+when_to_keep = "Always keep enabled."
+safety_level = "Critical"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "CDPSvc"
+display_name = "Connected Devices Platform Service"
+tag = "Apps"
+plain_english_role = "Powers Nearby Sharing, Phone Link device discovery, and cross-device experiences."
+impact_if_disabled = "Nearby Sharing, Phone Link, and some Bluetooth/cross-device features stop."
+when_to_keep = "Keep if you use Phone Link, Nearby Sharing, or cross-device clipboard sync."
+safety_level = "Conditional"
+presets = { default = "AutomaticDelayed", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "CDPUserSvc"
+display_name = "Connected Devices Platform User Service"
+tag = "Apps"
+per_user = true
+plain_english_role = "Per-user companion to CDPSvc for Nearby Sharing, Phone Link, and cross-device sync."
+impact_if_disabled = "Nearby Sharing and cross-device sync stop working."
+when_to_keep = "Keep if you use Phone Link or Nearby Sharing."
+safety_level = "Conditional"
+presets = { default = "Automatic", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "OneSyncSvc"
+display_name = "Sync Host"
+tag = "Apps"
+per_user = true
+plain_english_role = "Per-user sync engine for Mail, Calendar, People, and Microsoft account contacts."
+impact_if_disabled = "Legacy Mail, Calendar, and People apps stop syncing. Webmail and desktop Outlook are unaffected."
+when_to_keep = "Keep if you use Windows Mail, Calendar, or Contacts sync."
+safety_level = "Conditional"
+presets = { default = "AutomaticDelayed", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "cbdhsvc"
+display_name = "Clipboard User Service"
+tag = "Apps"
+per_user = true
+plain_english_role = "Per-user service powering Clipboard History (Win+V) and cloud clipboard sync."
+impact_if_disabled = "Win+V clipboard history stops working; normal Ctrl+C / Ctrl+V still works."
+when_to_keep = "Keep if you use Windows Clipboard History (Win+V)."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "PushToInstall"
+display_name = "Windows PushToInstall Service"
+tag = "Apps"
+plain_english_role = "Allows pushing app installations remotely from the Microsoft Store website to this PC."
+impact_if_disabled = "Remote 'Install on my devices' from the web Store stops; installing directly in the Store app still works."
+when_to_keep = "Keep only if you remotely push Store apps from a browser."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "ConsentUxUserSvc"
+display_name = "ConsentUX"
+tag = "Apps"
+per_user = true
+plain_english_role = "Displays user consent prompts when connecting Bluetooth or Wi-Fi Direct devices."
+impact_if_disabled = "Pairing prompts for wireless devices may not appear."
+when_to_keep = "Keep if you pair Bluetooth or wireless displays."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "DeviceAssociationBrokerSvc"
+display_name = "DeviceAssociationBroker"
+tag = "Apps"
+per_user = true
+plain_english_role = "Per-user broker allowing Store apps to pair with Bluetooth and local devices."
+impact_if_disabled = "Store apps cannot discover or pair peripherals."
+when_to_keep = "Keep if apps pair with Bluetooth or Wi-Fi devices."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "DevicePickerUserSvc"
+display_name = "DevicePicker"
+tag = "Apps"
+per_user = true
+plain_english_role = "Shows the device picker dialog for Miracast wireless displays and casting."
+impact_if_disabled = "Wireless display / Cast picker dialogs stop appearing."
+when_to_keep = "Keep if you cast to wireless displays."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "DevicesFlowUserSvc"
+display_name = "DevicesFlow"
+tag = "Apps"
+per_user = true
+plain_english_role = "Allows wireless displays and Miracast receivers to connect."
+impact_if_disabled = "Miracast / wireless projection stops working."
+when_to_keep = "Keep if you project to wireless displays."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "MessagingService"
+display_name = "MessagingService"
+tag = "Apps"
+per_user = true
+plain_english_role = "Per-user SMS messaging service for cellular modems and Phone Link."
+impact_if_disabled = "Windows SMS messaging stops. Normal chat apps are unaffected."
+when_to_keep = "Keep if you use SMS on a cellular laptop or Phone Link."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "PimIndexMaintenanceSvc"
+display_name = "Contact Data"
+tag = "Apps"
+per_user = true
+plain_english_role = "Indexes contacts for the Windows People, Mail, and Calendar apps."
+impact_if_disabled = "Contact search in legacy Mail/People apps stops."
+when_to_keep = "Keep if you use Windows Mail or People."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "UnistoreSvc"
+display_name = "User Data Storage"
+tag = "Apps"
+per_user = true
+plain_english_role = "Stores structured contact, calendar, and email data for built-in Windows apps."
+impact_if_disabled = "Windows Mail, Calendar, and People cannot store local data."
+when_to_keep = "Keep if you use built-in Mail, Calendar, or People."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "UserDataSvc"
+display_name = "User Data Access"
+tag = "Apps"
+per_user = true
+plain_english_role = "Gives UWP apps permissioned access to contacts, calendars, and messages."
+impact_if_disabled = "Built-in Mail, Calendar, and People apps cannot access account data."
+when_to_keep = "Keep if you use Windows Mail, Calendar, or People."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "AarSvc"
+display_name = "Agent Activation Runtime"
+tag = "Apps"
+per_user = true
+plain_english_role = "Runtime for voice assistants (Cortana / third-party wake-word voice agents)."
+impact_if_disabled = "Voice-activation wake words stop working. Microphones and normal voice calls are unaffected."
+when_to_keep = "Keep only if you use a hands-free wake-word voice assistant."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "NPSMSvc"
+display_name = "Now Playing Session Manager"
+tag = "Apps"
+per_user = true
+plain_english_role = "Tracks active media playback so the lock screen and Quick Settings show play/pause controls."
+impact_if_disabled = "Windows media overlay (volume flyout play/pause widget) stops showing current tracks."
+when_to_keep = "Keep if you like media playback controls in the taskbar/lock screen."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "edgeupdate"
+display_name = "Microsoft Edge Update Service (edgeupdate)"
+tag = "Apps"
+plain_english_role = "Checks for and installs Microsoft Edge and WebView2 security updates automatically."
+impact_if_disabled = "Edge and WebView2 stop receiving automatic background updates until you open Edge → About."
+when_to_keep = "Keep if you use Microsoft Edge or want automatic WebView2 security updates."
+safety_level = "Conditional"
+presets = { default = "AutomaticDelayed", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "edgeupdatem"
+display_name = "Microsoft Edge Update Service (edgeupdatem)"
+tag = "Apps"
+plain_english_role = "On-demand updater companion for Microsoft Edge."
+impact_if_disabled = "Manual Edge update checks inside the browser may fail."
+when_to_keep = "Keep if you use Microsoft Edge."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "MicrosoftEdgeElevationService"
+display_name = "Microsoft Edge Elevation Service"
+tag = "Apps"
+plain_english_role = "Helps Edge update itself without showing a UAC prompt."
+impact_if_disabled = "Edge updates may prompt for admin approval."
+when_to_keep = "Keep if you use Microsoft Edge."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Disabled" }
+
+[[service]]
+service_name = "ClickToRunSvc"
+display_name = "Microsoft Office Click-to-Run Service"
+tag = "Apps"
+plain_english_role = "Runs, streams, and updates Microsoft 365 / Office desktop apps (Word, Excel, PowerPoint)."
+impact_if_disabled = "Word, Excel, PowerPoint, and Outlook desktop will fail to launch."
+when_to_keep = "Keep if you have Microsoft Office / Microsoft 365 installed."
+safety_level = "Caution"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+# ============================================================================
+# 8. Windows Update (ALL 6 HARD-LOCKED)
+# ============================================================================
+
+[[service]]
+service_name = "wuauserv"
+display_name = "Windows Update"
+tag = "Update"
+plain_english_role = "Downloads and installs Windows security patches, driver updates, and cumulative fixes."
+impact_if_disabled = "Breaks security updates, Microsoft Store installs, and optional Windows features."
+when_to_keep = "Hard-locked by SysCleanX to keep your PC secure and updatable."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "DoSvc"
+display_name = "Delivery Optimization"
+tag = "Update"
+plain_english_role = "Downloads Windows Update packages and Microsoft Store apps cleanly in the background."
+impact_if_disabled = "Breaks Microsoft Store downloads and slows or breaks Windows Update. Use the P2P tweak instead of disabling DoSvc."
+when_to_keep = "Hard-locked by SysCleanX (use the Delivery Optimization P2P tweak in Debloat to turn off peer sharing safely)."
+safety_level = "Critical"
+locked = true
+presets = { default = "AutomaticDelayed", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "BITS"
+display_name = "Background Intelligent Transfer Service"
+tag = "Update"
+plain_english_role = "Transfers files reliably in the background for Windows Update, Defender definitions, and Store."
+impact_if_disabled = "Windows Update, Defender signature updates, and Store downloads fail."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "UsoSvc"
+display_name = "Update Orchestrator Service"
+tag = "Update"
+plain_english_role = "Coordinates Windows Update checks, downloads, and restart scheduling."
+impact_if_disabled = "Windows Update cannot scan for or orchestrate security patches."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "AutomaticDelayed", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "WaaSMedicSvc"
+display_name = "Windows Update Medic Service"
+tag = "Update"
+plain_english_role = "Repairs damaged Windows Update components automatically so security updates stay working."
+impact_if_disabled = "Windows Update cannot self-heal if update metadata becomes corrupted."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "TrustedInstaller"
+display_name = "Windows Modules Installer"
+tag = "Update"
+plain_english_role = "Installs and repairs core Windows components, updates, DISM, and SFC system file checks."
+impact_if_disabled = "Breaks Windows Update, optional features, and Repair tools (DISM / SFC)."
+when_to_keep = "Hard-locked by SysCleanX — also required by SysCleanX's Repair and Cleanup features."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+# ============================================================================
+# 9. Core Windows (19 HARD-LOCKED + Critical/System services)
+# ============================================================================
+
+[[service]]
+service_name = "RpcSs"
+display_name = "Remote Procedure Call (RPC)"
+tag = "Core"
+plain_english_role = "Core inter-process communication backbone used by almost every Windows subsystem."
+impact_if_disabled = "Windows fails to boot or freezes completely."
+when_to_keep = "Hard-locked by SysCleanX — essential for Windows to boot."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "DcomLaunch"
+display_name = "DCOM Server Process Launcher"
+tag = "Core"
+plain_english_role = "Launches COM and DCOM servers required by Explorer, taskbar, and core Windows APIs."
+impact_if_disabled = "Windows cannot boot to a usable desktop."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "RpcEptMapper"
+display_name = "RPC Endpoint Mapper"
+tag = "Core"
+plain_english_role = "Maps RPC interfaces so Windows services can locate and talk to each other."
+impact_if_disabled = "Nearly all Windows services fail to start."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "LSM"
+display_name = "Local Session Manager"
+tag = "Core"
+plain_english_role = "Manages user login sessions, desktop switching, and sign-out."
+impact_if_disabled = "Cannot sign in to Windows."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "SamSs"
+display_name = "Security Accounts Manager"
+tag = "Core"
+plain_english_role = "Stores and verifies local user accounts and password hashes."
+impact_if_disabled = "User authentication and sign-in fail completely."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "PlugPlay"
+display_name = "Plug and Play"
+tag = "Core"
+plain_english_role = "Detects hardware changes (USB, displays, drives) and loads device drivers."
+impact_if_disabled = "Hardware stops working and Windows may fail to boot."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "Power"
+display_name = "Power"
+tag = "Core"
+plain_english_role = "Manages power plans, sleep/wake transitions, battery monitoring, and CPU power states."
+impact_if_disabled = "System instability, broken sleep/shutdown, and missing battery status."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "ProfSvc"
+display_name = "User Profile Service"
+tag = "Core"
+plain_english_role = "Loads and unloads your Windows user profile (Desktop, Documents, registry hive) at sign-in."
+impact_if_disabled = "You cannot log into your Windows account."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "EventLog"
+display_name = "Windows Event Log"
+tag = "Core"
+plain_english_role = "Records critical system, security, and application events needed by Task Scheduler and Windows services."
+impact_if_disabled = "Task Scheduler, Windows Security, and many services fail to start."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "CryptSvc"
+display_name = "Cryptographic Services"
+tag = "Core"
+plain_english_role = "Verifies digital signatures of Windows files, drivers, HTTPS root certificates, and updates."
+impact_if_disabled = "Driver installs, Windows Update, Store, and TLS certificate validation fail."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "KeyIso"
+display_name = "CNG Key Isolation"
+tag = "Core"
+plain_english_role = "Isolates cryptographic private keys inside LSA for Windows sign-in, TLS, and encryption."
+impact_if_disabled = "Sign-in, Wi-Fi authentication, and encrypted credentials break."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "Schedule"
+display_name = "Task Scheduler"
+tag = "Core"
+plain_english_role = "Runs essential Windows maintenance tasks (SSD TRIM, Defender scans, shadow copies, startup tasks)."
+impact_if_disabled = "Core Windows maintenance, startup tasks, and update schedules stop running."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "SystemEventsBroker"
+display_name = "System Events Broker"
+tag = "Core"
+plain_english_role = "Coordinates background execution for WinRT and modern Windows shell components."
+impact_if_disabled = "Start menu, taskbar, and system background triggers break."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "UserManager"
+display_name = "User Manager"
+tag = "Core"
+plain_english_role = "Provides core multi-user and interactive desktop runtime components."
+impact_if_disabled = "Sign-in, Settings, and shell components break."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "BrokerInfrastructure"
+display_name = "Background Tasks Infrastructure Service"
+tag = "Core"
+plain_english_role = "Core Windows infrastructure controlling background tasks for shell and system services."
+impact_if_disabled = "Windows shell and core services fail to operate properly."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "CoreMessagingRegistrar"
+display_name = "CoreMessaging"
+tag = "Core"
+plain_english_role = "Manages low-level messaging between Windows shell, input, and system components."
+impact_if_disabled = "Taskbar, Start menu, and desktop input become unresponsive."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "gpsvc"
+display_name = "Group Policy Client"
+tag = "Core"
+plain_english_role = "Applies local and domain Windows policies at boot and sign-in."
+impact_if_disabled = "Sign-in hangs or fails; local policy settings stop applying."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "Winmgmt"
+display_name = "Windows Management Instrumentation"
+tag = "Core"
+plain_english_role = "Provides WMI/CIM system management APIs used by Windows, Task Manager, PowerShell, and SysCleanX."
+impact_if_disabled = "Breaks System Info, PowerShell CIM queries, and SysCleanX's own Services Manager."
+when_to_keep = "Hard-locked by SysCleanX — SysCleanX reads services through Winmgmt."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "Appinfo"
+display_name = "Application Information"
+tag = "Core"
+plain_english_role = "Powers User Account Control (UAC) prompts so programs can run as administrator."
+impact_if_disabled = "Nothing can elevate to administrator — you would lose the ability to run SysCleanX or undo changes."
+when_to_keep = "Hard-locked by SysCleanX — without Appinfo you cannot run apps as admin."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+# --- Unlocked Critical / Caution / Utility Core services ---
+
+[[service]]
+service_name = "VaultSvc"
+display_name = "Credential Manager"
+tag = "Core"
+plain_english_role = "Stores saved Windows passwords for network shares, RDP, Outlook, Git, and browsers."
+impact_if_disabled = "Apps cannot save or read stored Windows credentials and ask for logins repeatedly."
+when_to_keep = "Keep enabled on desktop PCs."
+safety_level = "Critical"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "TimeBrokerSvc"
+display_name = "Time Broker"
+tag = "Core"
+plain_english_role = "Coordinates scheduled wake/timer events for UWP apps, Alarms, and system notifications."
+impact_if_disabled = "Alarms, calendar reminders, and some background app triggers stop firing."
+when_to_keep = "Keep enabled."
+safety_level = "Critical"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "EventSystem"
+display_name = "COM+ Event System"
+tag = "Core"
+plain_english_role = "Distributes system event notifications to COM+ subscribers (VSS, BITS, network state)."
+impact_if_disabled = "Volume Shadow Copy, System Restore, and multiple Windows services fail."
+when_to_keep = "Keep enabled."
+safety_level = "Critical"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "SENS"
+display_name = "System Event Notification Service"
+tag = "Core"
+plain_english_role = "Monitors logon, network, and power events and notifies COM+ Event System subscribers."
+impact_if_disabled = "Logon scripts, power-state listeners, and network-change triggers can fail."
+when_to_keep = "Keep enabled."
+safety_level = "Critical"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "Themes"
+display_name = "Themes"
+tag = "Core"
+plain_english_role = "Manages Windows visual styles, dark/light theme switching, and desktop wallpapers."
+impact_if_disabled = "Visual themes and wallpaper settings break."
+when_to_keep = "Keep enabled."
+safety_level = "Caution"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "FontCache"
+display_name = "Windows Font Cache Service"
+tag = "Core"
+plain_english_role = "Caches rendered system fonts so apps open and draw text faster."
+impact_if_disabled = "Apps start slightly slower and regenerate font glyphs repeatedly."
+when_to_keep = "Keep enabled."
+safety_level = "Caution"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "Manual" }
+
+[[service]]
+service_name = "TrkWks"
+display_name = "Distributed Link Tracking Client"
+tag = "Core"
+plain_english_role = "Maintains links inside NTFS volumes so shortcuts follow renamed/moved target files."
+impact_if_disabled = "Shortcuts stop auto-updating if you move their target file to another folder."
+when_to_keep = "Keep if you rely on shortcuts automatically tracking moved files."
+safety_level = "Conditional"
+presets = { default = "Automatic", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "WpcMonSvc"
+display_name = "Parental Controls"
+tag = "Core"
+plain_english_role = "Enforces Microsoft Family Safety screen-time limits and content filters."
+impact_if_disabled = "Microsoft Family parental controls stop enforcing rules."
+when_to_keep = "Keep if this PC uses Microsoft Family Safety parental controls."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "AssignedAccessManagerSvc"
+display_name = "AssignedAccessManager Service"
+tag = "Core"
+plain_english_role = "Supports Windows kiosk mode (single-app locked accounts)."
+impact_if_disabled = "No impact on normal desktop PCs."
+when_to_keep = "Keep only on single-app kiosk machines."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "AxInstSV"
+display_name = "ActiveX Installer (AxInstSV)"
+tag = "Core"
+plain_english_role = "Installs legacy ActiveX controls for Internet Explorer mode."
+impact_if_disabled = "No impact unless you use legacy ActiveX enterprise intranets."
+when_to_keep = "Only needed for legacy IE ActiveX apps."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "pla"
+display_name = "Performance Logs & Alerts"
+tag = "Core"
+plain_english_role = "Collects scheduled Performance Monitor (perfmon) counter logs."
+impact_if_disabled = "Scheduled PerfMon data collector sets stop running."
+when_to_keep = "Keep on Manual if you use Windows Performance Monitor."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "PerfHost"
+display_name = "Performance Counter DLL Host"
+tag = "Core"
+plain_english_role = "Allows 64-bit tools to query 32-bit performance counters."
+impact_if_disabled = "Legacy 32-bit performance counters stop reporting."
+when_to_keep = "Keep on Manual if you monitor legacy 32-bit services."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "MSDTC"
+display_name = "Distributed Transaction Coordinator"
+tag = "Core"
+plain_english_role = "Coordinates distributed transactions across SQL databases and message queues."
+impact_if_disabled = "No impact unless running local SQL Server / enterprise transaction software."
+when_to_keep = "Keep if you run SQL Server or enterprise COM+ transactions."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "vmickvpexchange"
+display_name = "Hyper-V Data Exchange Service"
+tag = "Core"
+plain_english_role = "Exchanges metadata between a Hyper-V virtual machine guest and its host."
+impact_if_disabled = "No impact on bare-metal PCs; only active inside a Hyper-V guest VM."
+when_to_keep = "Keep if Windows is running inside a Hyper-V virtual machine."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "vmicguestinterface"
+display_name = "Hyper-V Guest Service Interface"
+tag = "Core"
+plain_english_role = "Allows a Hyper-V host to copy files directly into a guest VM."
+impact_if_disabled = "No impact on bare-metal PCs."
+when_to_keep = "Keep if running inside a Hyper-V VM."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "vmicheartbeat"
+display_name = "Hyper-V Heartbeat Service"
+tag = "Core"
+plain_english_role = "Reports VM guest health to a Hyper-V host."
+impact_if_disabled = "No impact on bare-metal PCs."
+when_to_keep = "Keep if running inside a Hyper-V VM."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "vmicshutdown"
+display_name = "Hyper-V Guest Shutdown Service"
+tag = "Core"
+plain_english_role = "Lets a Hyper-V host shut down a guest VM cleanly."
+impact_if_disabled = "No impact on bare-metal PCs."
+when_to_keep = "Keep if running inside a Hyper-V VM."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "vmictimesync"
+display_name = "Hyper-V Time Synchronization Service"
+tag = "Core"
+plain_english_role = "Syncs a Hyper-V guest VM's clock with the host."
+impact_if_disabled = "No impact on bare-metal PCs."
+when_to_keep = "Keep if running inside a Hyper-V VM."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "vmicvss"
+display_name = "Hyper-V Volume Shadow Copy Requestor"
+tag = "Core"
+plain_english_role = "Coordinates consistent VM snapshots with a Hyper-V host."
+impact_if_disabled = "No impact on bare-metal PCs."
+when_to_keep = "Keep if running inside a Hyper-V VM."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Manual", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "HvHost"
+display_name = "HV Host Service"
+tag = "Core"
+plain_english_role = "Provides an interface for Hyper-V, WSL2, and Windows Sandbox to inspect VM metadata."
+impact_if_disabled = "Hyper-V, WSL2, or Windows Sandbox integration may fail."
+when_to_keep = "Keep if you use WSL2, Docker Desktop, Hyper-V, or Windows Sandbox."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+[[service]]
+service_name = "CertPropSvc"
+display_name = "Certificate Propagation"
+tag = "Core"
+plain_english_role = "Copies user certificates from smart cards into the Windows certificate store."
+impact_if_disabled = "Smart card certificates stop auto-propagating."
+when_to_keep = "Keep if you use smart cards."
+safety_level = "Safe"
+presets = { default = "Manual", recommended = "Disabled", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "DusmSvc"
+display_name = "Data Usage"
+tag = "Core"
+plain_english_role = "Tracks per-app network data usage statistics shown in Settings → Network & Internet."
+impact_if_disabled = "Data usage charts in Settings stop recording; internet access is unaffected."
+when_to_keep = "Keep if you monitor metered Wi-Fi/cellular data limits."
+safety_level = "Conditional"
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "Disabled", barebones = "Disabled" }
+
+[[service]]
+service_name = "Sppsvc"
+display_name = "Software Protection"
+tag = "Core"
+plain_english_role = "Checks Windows and Microsoft Office license activation status."
+impact_if_disabled = "Windows shows 'Activate Windows' watermarks and Office loses activation."
+when_to_keep = "Keep on Automatic (Delayed)."
+safety_level = "Critical"
+presets = { default = "AutomaticDelayed", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "SysFx"
+display_name = "Windows Spatial Audio / Audio Effects Helper"
+tag = "Hardware"
+plain_english_role = "Supports audio enhancement effects when present on specific Windows audio stacks."
+impact_if_disabled = "Spatial audio enhancements stop."
+when_to_keep = "Keep if you use Windows Sonic or spatial audio."
+safety_level = "Conditional"
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "Manual", barebones = "Manual" }
+
+# ============================================================================
+# 10. Security & Defender (ALL 13 HARD-LOCKED)
+# ============================================================================
+
+[[service]]
+service_name = "BFE"
+display_name = "Base Filtering Engine"
+tag = "Security"
+plain_english_role = "Core packet-filtering engine powering Windows Firewall, IPsec, and VPN security."
+impact_if_disabled = "Windows Firewall, VPNs, and network security break."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "mpssvc"
+display_name = "Windows Defender Firewall"
+tag = "Security"
+plain_english_role = "Blocks unauthorized inbound and outbound network traffic."
+impact_if_disabled = "Leaves your PC without firewall protection and breaks Microsoft Store."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "WinDefend"
+display_name = "Microsoft Defender Antivirus Service"
+tag = "Security"
+plain_english_role = "Provides built-in real-time antivirus and malware protection."
+impact_if_disabled = "Disables Microsoft Defender real-time protection."
+when_to_keep = "Hard-locked by SysCleanX — SysCleanX never disables Defender."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "WdNisSvc"
+display_name = "Microsoft Defender Antivirus Network Inspection Service"
+tag = "Security"
+plain_english_role = "Guards against network-level exploits targeting known vulnerabilities."
+impact_if_disabled = "Reduces Microsoft Defender network exploit protection."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "SecurityHealthService"
+display_name = "Windows Security Service"
+tag = "Security"
+plain_english_role = "Powers the Windows Security app and system health tray icon."
+impact_if_disabled = "Windows Security UI and alerts stop functioning."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "wscsvc"
+display_name = "Security Center"
+tag = "Security"
+plain_english_role = "Monitors antivirus, firewall, and Windows Update health status."
+impact_if_disabled = "Windows stops warning you if security protection fails."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "AutomaticDelayed", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "MDCoreSvc"
+display_name = "Microsoft Defender Core Service"
+tag = "Security"
+plain_english_role = "Core helper runtime supporting Microsoft Defender on modern Windows 11 builds."
+impact_if_disabled = "Disrupts Microsoft Defender stability and self-protection."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "SgrmBroker"
+display_name = "System Guard Runtime Monitor Broker"
+tag = "Security"
+plain_english_role = "Monitors hardware and firmware integrity for Windows System Guard."
+impact_if_disabled = "Weakens hardware-backed boot and runtime integrity protection."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "AutomaticDelayed", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "webthreatdefsvc"
+display_name = "Web Threat Defense Service"
+tag = "Security"
+plain_english_role = "Powers Enhanced Phishing Protection in Windows Security."
+impact_if_disabled = "Disables Windows password/phishing protection warnings."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "webthreatdefusersvc"
+display_name = "Web Threat Defense User Service"
+tag = "Security"
+per_user = true
+plain_english_role = "Per-user session helper for Windows Enhanced Phishing Protection."
+impact_if_disabled = "Disables per-user phishing warnings in Windows Security."
+when_to_keep = "Hard-locked by SysCleanX."
+safety_level = "Critical"
+locked = true
+presets = { default = "Automatic", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "BDESVC"
+display_name = "BitLocker Drive Encryption Service"
+tag = "Security"
+plain_english_role = "Manages BitLocker full-disk encryption and recovery key unlocking."
+impact_if_disabled = "Cannot manage BitLocker drives or unlock BitLocker-encrypted USB drives."
+when_to_keep = "Hard-locked by SysCleanX to prevent drive-encryption lockouts."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "NgcSvc"
+display_name = "Microsoft Passport"
+tag = "Security"
+plain_english_role = "Manages Windows Hello PIN and passkey authentication backed by your TPM."
+impact_if_disabled = "Windows Hello PIN sign-in stops working and can lock you out of PIN login."
+when_to_keep = "Hard-locked by SysCleanX to protect Windows Hello sign-in."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }
+
+[[service]]
+service_name = "NgcCtnrSvc"
+display_name = "Microsoft Passport Container"
+tag = "Security"
+plain_english_role = "Stores local cryptographic key containers for Windows Hello PIN and biometrics."
+impact_if_disabled = "Breaks Windows Hello PIN and biometric sign-in."
+when_to_keep = "Hard-locked by SysCleanX to protect Windows Hello sign-in."
+safety_level = "Critical"
+locked = true
+presets = { default = "Manual", recommended = "KeepCurrent", extreme = "KeepCurrent", barebones = "KeepCurrent" }

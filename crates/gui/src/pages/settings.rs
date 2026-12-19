@@ -1,5 +1,7 @@
+use crate::icons::{self, Icon};
 use crate::shared::Shared;
-use crate::theme::{self, card, muted, pill, semibold, Kind, Palette, ACCENTS};
+use crate::theme::{self, card, figure, mono, muted, pill, semibold, Kind, Palette, ACCENTS};
+use crate::updater::Updater;
 use eframe::egui::{self, CursorIcon, RichText, Sense, Stroke, Vec2};
 use syscleanx_core::{format_bytes, settings, sys, targets};
 
@@ -49,7 +51,7 @@ impl SettingsPage {
         SettingsPage { exclusions: None }
     }
 
-    pub fn ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared) {
+    pub fn ui(&mut self, ui: &mut egui::Ui, shared: &mut Shared, updater: &mut Updater) {
         let ctx = ui.ctx().clone();
         let p = shared.pal;
         let exclusions = self.exclusions.get_or_insert_with(|| shared.settings.exclusions.join("\n"));
@@ -57,8 +59,8 @@ impl SettingsPage {
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
             section(ui, &p, "Appearance", "", |ui| {
                 let light = shared.settings.light_theme;
-                ui.horizontal(|ui| {
-                    if let Some(i) = theme::segmented(ui, &p, "theme", &["🌙 Dark", "☀ Light"], Some(light as usize)) {
+                theme::toolbar(ui, |ui| {
+                    if let Some(i) = theme::segmented(ui, &p, "theme", &["Dark", "Light"], Some(light as usize)) {
                         if (i == 1) != light {
                             shared.set_theme(&ctx, i == 1);
                         }
@@ -69,6 +71,8 @@ impl SettingsPage {
                     }
                 });
             });
+
+            updater.ui(ui, shared);
 
             section(ui, &p, "Cleaning", "", |ui| {
                 let admin = shared.admin;
@@ -89,6 +93,7 @@ impl SettingsPage {
                     egui::TextEdit::multiline(exclusions)
                         .desired_rows(4)
                         .desired_width(f32::INFINITY)
+                        .font(mono(12.0))
                         .margin(egui::Margin::symmetric(10, 8))
                         .hint_text("C:\\Users\\me\\AppData\\Local\\MyGame\\Cache"),
                 );
@@ -101,9 +106,12 @@ impl SettingsPage {
                 }
             });
 
-            section(ui, &p, "Data", "Logs of every clean, registry backups and your own cleaning targets.", |ui| {
+            section(ui, &p, "Data", "Logs, service & tweak backups, profiles, and custom cleaning targets", |ui| {
                 for w in &shared.warnings {
-                    ui.label(RichText::new(format!("⚠ {w}")).color(p.amber));
+                    ui.horizontal(|ui| {
+                        icons::draw(ui, Icon::Warning, 13.0, p.amber);
+                        ui.label(RichText::new(w).color(p.amber).size(12.5));
+                    });
                 }
                 ui.horizontal(|ui| {
                     if pill(ui, &p, "Logs", Kind::Secondary, true).clicked() {
@@ -113,6 +121,10 @@ impl SettingsPage {
                     if pill(ui, &p, "Backups", Kind::Secondary, true).clicked() {
                         let _ = std::fs::create_dir_all(settings::backups_dir());
                         sys::open(&settings::backups_dir());
+                    }
+                    if pill(ui, &p, "Profiles", Kind::Secondary, true).clicked() {
+                        let _ = std::fs::create_dir_all(settings::profiles_dir());
+                        sys::open(&settings::profiles_dir());
                     }
                     if pill(ui, &p, "Custom targets", Kind::Secondary, true).on_hover_text("Add your own folders to clean. Restart SysCleanX to load changes.").clicked() {
                         let path = settings::data_dir().join("custom-targets.toml");
@@ -126,17 +138,18 @@ impl SettingsPage {
             });
 
             section(ui, &p, "About", "", |ui| {
-                ui.label(format!("SysCleanX {} · by Hitman · MIT License", env!("CARGO_PKG_VERSION")));
+                ui.label(RichText::new(format!("SysCleanX {} · by Hitman · MIT License", env!("CARGO_PKG_VERSION"))).color(p.text));
                 let stats = match shared.settings.last_clean {
                     Some(t) => format!(
-                        "{} cleaning targets · last clean {} · {} freed in total",
+                        "{} cleaning targets · last clean {} · {} freed",
                         shared.engine.targets.len(),
                         theme::ago(t),
                         format_bytes(shared.settings.total_freed)
                     ),
                     None => format!("{} cleaning targets", shared.engine.targets.len()),
                 };
-                ui.label(muted(&p, stats).size(12.5));
+                ui.label(figure(&p, stats, 12.0, false));
+                ui.add_space(6.0);
                 ui.hyperlink_to("Join the Discord", "https://discord.gg/Ayn7uzBgbC");
             });
         });

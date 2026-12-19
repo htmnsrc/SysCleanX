@@ -23,6 +23,8 @@ pub struct Settings {
     pub last_clean: Option<u64>,
     /// Bytes freed across all cleans.
     pub total_freed: u64,
+    /// Optional update check when the app opens (off by default to stay offline-first).
+    pub check_updates_on_startup: bool,
 }
 
 impl Default for Settings {
@@ -37,6 +39,7 @@ impl Default for Settings {
             accent: 0,
             last_clean: None,
             total_freed: 0,
+            check_updates_on_startup: false,
         }
     }
 }
@@ -55,6 +58,18 @@ pub fn logs_dir() -> PathBuf {
 
 pub fn backups_dir() -> PathBuf {
     data_dir().join("backups")
+}
+
+pub fn service_backups_dir() -> PathBuf {
+    backups_dir().join("services")
+}
+
+pub fn tweak_backups_dir() -> PathBuf {
+    backups_dir().join("tweaks")
+}
+
+pub fn profiles_dir() -> PathBuf {
+    data_dir().join("profiles")
 }
 
 impl Settings {

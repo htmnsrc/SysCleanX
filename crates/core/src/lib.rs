@@ -16,12 +16,15 @@ pub mod progress;
 #[cfg(windows)]
 pub mod reg;
 pub mod resolve;
+pub mod services;
 pub mod settings;
 pub mod special;
 pub mod startup;
 pub mod sys;
 pub mod targets;
+pub mod tweaks;
 pub mod uninstall;
+pub mod updater;
 pub mod util;
 
 pub use engine::{CleanReport, Engine, Options, TargetScan};

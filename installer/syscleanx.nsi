@@ -64,7 +64,7 @@ VIAddVersionKey "LegalCopyright" "Copyright (c) 2025 ${PUBLISHER}"
 !define MUI_ABORTWARNING
 !define MUI_COMPONENTSPAGE_NODESC
 
-!define MUI_WELCOMEPAGE_TEXT "This will install ${APP} ${VERSION}, a fast and safe cleaner for Windows.$\r$\n$\r$\nIt removes junk files, uninstalls programs completely and lets you control what starts with Windows.$\r$\n$\r$\nClick Next to continue."
+!define MUI_WELCOMEPAGE_TEXT "This will install ${APP} ${VERSION}, a fast and safe maintenance utility for Windows.$\r$\n$\r$\nClean junk files, uninstall programs with leftovers, control startup items and Windows services, and toggle reversible debloat settings.$\r$\n$\r$\nClick Next to continue."
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${LICENSE_TXT}"
 !insertmacro MUI_PAGE_COMPONENTS
@@ -181,10 +181,10 @@ Section "Uninstall"
   DeleteRegKey HKLM "${UNINST_KEY}"
   DeleteRegKey HKLM "${APPPATHS_KEY}"
 
-  ; Per-user data (settings, cleaning logs, registry backups) is kept unless asked.
+  ; Per-user data (settings, logs, backups, profiles) is kept unless asked.
   SetShellVarContext current
   ${If} ${FileExists} "$APPDATA\${APP}\*.*"
-    MessageBox MB_YESNO|MB_ICONQUESTION "Also delete your ${APP} settings, cleaning logs and registry backups?$\r$\n$\r$\n$APPDATA\${APP}" /SD IDNO IDNO keep_data
+    MessageBox MB_YESNO|MB_ICONQUESTION "Also delete your ${APP} settings, logs, backups and service profiles?$\r$\n$\r$\n$APPDATA\${APP}" /SD IDNO IDNO keep_data
     RMDir /r "$APPDATA\${APP}"
     keep_data:
   ${EndIf}

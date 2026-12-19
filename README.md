@@ -6,7 +6,7 @@
 
 **A fast, lightweight and safety-first PC cleaner for Windows 10 & 11.**
 
-[![Download](https://img.shields.io/github/v/release/htmnsrc/SysCleanX?label=download&color=8b7cf6)](https://github.com/htmnsrc/SysCleanX/releases/latest)
+[![Download](https://img.shields.io/github/v/release/htmnsrc/SysCleanX?label=download&color=5c8df6)](https://github.com/htmnsrc/SysCleanX/releases/latest)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![Built with Rust](https://img.shields.io/badge/built%20with-Rust-b7410e)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -16,9 +16,9 @@
 </div>
 
 SysCleanX finds and removes junk files, uninstalls programs together with the leftovers they leave
-behind, controls what starts with Windows, removes preinstalled bloat and repairs broken leftovers. It is
-a single ~6 MB native app: no runtime to install, no background service, no telemetry, and it starts
-instantly.
+behind, controls what starts with Windows, optimizes background services, removes preinstalled bloat and
+repairs broken leftovers. It is a lightweight native app (~3.3 MB installer): no runtime to install, no
+background service, no telemetry, and it starts instantly.
 
 Everything is designed around one rule: **clean thoroughly, but never break Windows or touch your files.**
 
@@ -28,7 +28,7 @@ Everything is designed around one rule: **clean thoroughly, but never break Wind
 - [Download and install](#download-and-install)
 - [Screenshots](#screenshots)
 - [Using SysCleanX](#using-syscleanx)
-  - [Clean](#clean) · [Apps](#apps) · [Startup](#startup) · [Tools](#tools) · [Settings](#settings)
+  - [Clean](#clean) · [Apps](#apps) · [Startup](#startup) · [Services](#services) · [Tools](#tools) · [Settings](#settings)
 - [Everything SysCleanX can clean](#everything-syscleanx-can-clean)
 - [How SysCleanX keeps your PC safe](#how-syscleanx-keeps-your-pc-safe)
 - [Where SysCleanX stores its data](#where-syscleanx-stores-its-data)
@@ -47,7 +47,9 @@ Everything is designed around one rule: **clean thoroughly, but never break Wind
   recent files are kept, app databases are skipped and expert actions can create a restore point first.
 - **Complete uninstaller** for 64-bit, 32-bit and per-user programs, with a leftover scan afterwards.
 - **Startup manager** that works exactly like Task Manager's (every change is reversible).
-- **Debloat** preinstalled Microsoft Store apps from a curated, protected list.
+- **Services manager** with plain-English roles for 200+ Windows services, presets, mandatory pre-apply snapshot backups, rollback, profiles, and hard locks on boot, security, and Windows Update services.
+- **Debloat & Windows settings tweaks**: remove preinstalled Store apps from a curated catalog and toggle 30 reversible privacy, AI (Copilot/Recall), gaming, and Explorer tweaks with dry-run command previews.
+- **Privacy-preserving in-app updater**: check GitHub Releases on demand (startup check off by default).
 - **Repair** broken shortcuts, dead startup entries and orphaned leftovers of removed programs.
 - **Disk usage** explorer (show or delete what fills your drive) and a content-based **duplicate finder**.
 - **Fast**: written in Rust; scans run in parallel and every page stays responsive.
@@ -77,7 +79,7 @@ its shortcuts and registry entries, then asks whether to also delete your settin
 Silent install and uninstall for scripted deployments:
 
 ```bat
-SysCleanX-Setup-2.0.1.exe /S
+SysCleanX-Setup-2.1.0.exe /S
 "C:\Program Files\SysCleanX\Uninstall.exe" /S
 ```
 
@@ -110,20 +112,21 @@ Settings are stored in your user profile either way.
   </tr>
   <tr>
     <td align="center"><img src="docs/screenshots/startup.png" alt="Startup page"/><br/><b>Startup</b>: reversible, Task Manager compatible</td>
+    <td align="center"><img src="docs/screenshots/services.png" alt="Services page"/><br/><b>Services</b>: plain-English service manager with snapshots and rollback</td>
+  </tr>
+  <tr>
     <td align="center"><img src="docs/screenshots/repair.png" alt="Repair page"/><br/><b>Tools → Repair</b>: broken shortcuts, dead entries and leftovers</td>
-  </tr>
-  <tr>
     <td align="center"><img src="docs/screenshots/disk.png" alt="Disk usage page"/><br/><b>Tools → Disk usage</b>: see what fills a drive, then show or delete it</td>
-    <td align="center"><img src="docs/screenshots/duplicates.png" alt="Duplicates page"/><br/><b>Tools → Duplicates</b>: identical files by content, one copy always kept</td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><img src="docs/screenshots/settings.png" width="50%" alt="Settings page"/><br/><b>Settings</b>: theme, accent, exclusions</td>
+    <td align="center"><img src="docs/screenshots/duplicates.png" alt="Duplicates page"/><br/><b>Tools → Duplicates</b>: identical files by content, one copy always kept</td>
+    <td align="center"><img src="docs/screenshots/settings.png" alt="Settings page"/><br/><b>Settings</b>: theme, accent, exclusions and updates</td>
   </tr>
 </table>
 
 ## Using SysCleanX
 
-The sidebar has five sections. Related tools share a page and are switched with the tabs at the top
+The sidebar has six sections. Related tools share a page and are switched with the tabs at the top
 right. The bottom of the sidebar shows how much space is free on your system drive.
 
 ### Clean
@@ -196,23 +199,22 @@ Select one or more programs and press **Uninstall**. SysCleanX then:
 4. shows the results so you can review and remove the leftovers: folders go to the **Recycle Bin**,
    registry keys are **exported to a `.reg` backup** before they are deleted
 
-#### Store apps (debloat)
+#### Store apps & Windows settings tweaks (debloat)
 
-Removes preinstalled Microsoft Store apps. Apps are grouped as:
+Removes preinstalled Microsoft Store apps and applies **30 reversible Windows settings tweaks** (Copilot,
+Recall, Widgets, Bing Start search, telemetry, advertising ID, scheduled telemetry tasks, GameDVR, HAGS,
+mouse acceleration, classic context menu, Delivery Optimization P2P, Edge background mode, OneDrive
+uninstall without touching user files, and more).
 
-- **Recommended to remove** (preselected): Bing News/Weather/Finance/Sports, Tips, Get Help, Solitaire,
-  Microsoft 365 hub, Feedback Hub, Movies & TV, Mixed Reality Portal, Paint 3D, Clipchamp, Cortana,
-  Maps, Candy Crush and other preinstalled games, social media and streaming apps, and more.
-- **Optional**: apps some people use, such as the Xbox apps, Phone Link, Teams, the new Outlook, Clock,
-  Camera, Sound Recorder, Media Player, Sticky Notes and To Do.
-- **Other apps**: everything else that can be removed.
-
-Core parts of Windows can never be removed (they show a lock): Microsoft Store, App Installer (winget),
-Windows Security, Photos, Notepad, Terminal, Paint, Snipping Tool, Calculator, media codecs and runtimes.
-**Also for new user accounts** prevents removed apps from being installed for future accounts.
-**Restore point first** creates a restore point before anything is removed (the same setting as on the
-Clean page). Apps are removed one at a time, so **Cancel** stops between apps. Removed apps can be
-reinstalled from the Microsoft Store at any time.
+- **Presets** (**Recommended**, **Extreme**, **Barebones**) select matching apps and tweaks together.
+- **Preview commands** shows every exact `reg.exe`, `schtasks.exe`, and PowerShell command before anything runs.
+- **Revert** restores previous registry values from saved pre-apply snapshots first, then Windows defaults.
+- **Store apps** are grouped into **Recommended to remove**, **Optional**, and **Other apps** (shown with
+  **All installed apps (Expert)**). Core Windows frameworks, shell hosts, security UI, `winget`, and codecs
+  can never be removed. Built-in tools (Store, Photos, Notepad, Terminal, Paint, Snipping Tool, Calculator)
+  stay locked unless **Unlock Critical Removals** is turned on.
+- **Also for new user accounts** deprovisions removed apps, and **Restore point first** creates a cancellable
+  restore point before making changes.
 
 ### Startup
 
@@ -224,7 +226,25 @@ Shows everything that starts automatically:
 
 Flip the switch to turn an entry off or on. This uses the same mechanism as Task Manager's Startup tab,
 so changes are fully reversible and show up there too. Entries pointing to a program that no longer exists
-are marked **missing**. 📂 opens the program's location in Explorer.
+are marked **Missing**. The folder icon opens the program's location in Explorer.
+
+### Services
+
+Two views keep everyday optimization simple while keeping full system control one click away:
+
+- **Optimize (default)**: groups curated, safe-to-pause background services (Telemetry & Diagnostics, Xbox &
+  Gaming, Apps & Cross-Device Sync, Printing & Scanning, Bluetooth & Hardware, Remote Access & Sharing)
+  into collapsible cards just like **Clean**. Pick **Safe**, **Recommended**, or **Custom**, expand any
+  group to review plain-English roles, active RAM, transition tags (`Auto › Disabled`), and inline impact
+  details, while critical Windows services stay safely out of the way.
+- **All services**: full searchable table of every Windows service with live status, RAM usage, startup type,
+  per-row overrides, **Presets** (**Recommended**, **Extreme**, **Barebones**, **Windows stock**), **Expert**
+  mode, **Profiles** export/import (`%APPDATA%\SysCleanX\profiles\`), and an on-demand Inspector drawer with
+  **Start / Stop** controls, dependencies, publisher, and binary path.
+- **Hard-locked protection**: 38 essential boot, sign-in, security (Defender, Firewall, BitLocker, Windows
+  Hello), and Windows Update services are locked against modification — even in **Expert** mode.
+- **Mandatory backup & rollback**: before applying any change, SysCleanX saves a full snapshot to
+  `%APPDATA%\SysCleanX\backups\services\` that can be restored in one click via **Rollback**.
 
 ### Tools
 
@@ -270,11 +290,12 @@ file: groups where all copies are selected are skipped. Selected files go to the
 
 | Setting | What it does |
 |---|---|
-| Appearance | Dark or light theme, and the accent colour (violet, teal, blue, rose, amber) |
+| Appearance | Dark or light theme, and five accent colours (Cobalt, Teal, Emerald, Amber, Slate) |
 | Create a restore point before cleaning and debloating | Same switch as on the Clean page |
 | Delete files that are in use at the next restart | Files locked by Windows or apps are scheduled for deletion when Windows next starts instead of being skipped |
 | Never clean | Folders (or files) that are always skipped. One per line; `%ENV%` variables such as `%LOCALAPPDATA%` work |
-| Data | Open the logs, the registry backups, or your custom cleaning targets |
+| Data | Open the logs, backups (registry, services, tweaks), service profiles, or your custom cleaning targets |
+| Updates | Manually check GitHub Releases for a newer version, download & run the installer inline, or opt into checking on startup (off by default) |
 | About | Version, number of cleaning targets, last clean and total space freed |
 
 All settings are saved automatically.
@@ -409,7 +430,7 @@ SysCleanX deliberately does **not**:
 - delete from `WinSxS` by hand (the Windows component store cleanup uses DISM, Microsoft's tool)
 - clean Prefetch by default (it makes Windows and apps start *slower*; it is available as an Expert item)
 - disable Windows Defender, Windows Update or other security features
-- run in the background, collect telemetry or connect to the internet
+- run in the background or collect telemetry (network access happens only when you explicitly check for updates)
 
 ## Where SysCleanX stores its data
 
@@ -419,7 +440,8 @@ Everything lives in `%APPDATA%\SysCleanX` (`C:\Users\<you>\AppData\Roaming\SysCl
 |---|---|
 | `settings.json` | Your selection, exclusions, theme, accent and cleaning stats |
 | `logs\` | A log of every clean (the newest 30 are kept) |
-| `backups\` | `.reg` exports of every registry change and XML exports of deleted scheduled tasks |
+| `backups\` | `.reg` exports of registry changes, XML exports of deleted tasks, `services\` snapshots, and `tweaks\` pre-apply backups |
+| `profiles\` | Exported and imported Services Manager profiles (JSON) |
 | `custom-targets.toml` | Your own cleaning targets (optional) |
 
 Uninstalling asks whether to remove this folder.
@@ -495,7 +517,7 @@ built-in preview mode with sample data, captures every page into `docs/screensho
 preview mode exists only in debug builds:
 
 ```sh
-cargo run -p syscleanx --features screenshot   # with SYSCLEANX_DEMO=1 and SYSCLEANX_PAGE=clean|apps|store|startup|repair|disk|duplicates|settings
+cargo run -p syscleanx --features screenshot   # with SYSCLEANX_DEMO=1 and SYSCLEANX_PAGE=clean|apps|store|startup|services|repair|disk|duplicates|settings
 ```
 
 **Publishing a release**
@@ -520,7 +542,12 @@ SysCleanX/
 │   │       ├── special.rs     Recycle Bin, Disk Cleanup, DISM, drivers, restore points, …
 │   │       ├── uninstall.rs   installed programs, uninstalling, leftover detection
 │   │       ├── startup.rs     startup entries (Task Manager compatible)
-│   │       ├── bloat.rs       Store app debloat lists
+│   │       ├── services.toml  curated Windows services catalog & hard locks
+│   │       ├── services.rs    three-layer Services Manager, backups & profiles
+│   │       ├── debloat.toml   curated Store app catalog & 30 reversible tweaks
+│   │       ├── bloat.rs       Store app debloat engine
+│   │       ├── tweaks.rs      Windows settings tweaks, dry-run preview & revert
+│   │       ├── updater.rs     privacy-preserving GitHub Releases updater
 │   │       ├── broken.rs      Repair findings and fixes
 │   │       ├── diskusage.rs   folder-size tree and largest files
 │   │       ├── duplicates.rs  duplicate finder
@@ -531,7 +558,8 @@ SysCleanX/
 │       └── src/
 │           ├── app.rs         window, sidebar, page switching
 │           ├── theme.rs       colours and animated widgets
-│           └── pages/         Clean, Apps, Startup, Tools and Settings pages
+│           ├── updater.rs     in-app updater UI & Settings card
+│           └── pages/         Clean, Apps, Startup, Services, Tools and Settings pages
 ├── installer/                 NSIS installer script, artwork and build script
 ├── docs/                      screenshots and the preview generator
 └── Cargo.toml                 workspace (version number lives here)
@@ -577,6 +605,26 @@ No. SysCleanX targets 64-bit Windows 10 and 11.
 SysCleanX 1.x (Python) is in the git history of this repository. Version 2.0 replaces it completely.
 
 ## What's new
+
+### 2.1.0
+
+- **Services Manager (`Optimize` & `All services`)**: everyday **Optimize** tab mirrors **Clean** with
+  collapsible plain-English service groups, active RAM estimates, and inline impact details, while
+  **All services** unlocks every Windows service with live status, dependencies, **Start / Stop**, presets
+  (**Recommended**, **Extreme**, **Barebones**, **Windows stock**), **Expert** mode, and profile
+  export/import. 38 boot, security, and Windows Update services remain hard-locked, and every apply saves a
+  mandatory snapshot with one-click **Rollback**.
+- **Windows Settings Debloat Tweaks**: 30 reversible tweaks on **Apps → Store apps** covering Copilot,
+  Recall, Widgets, Bing search, telemetry, scheduled tasks, GameDVR, HAGS, mouse acceleration, classic
+  context menu, Delivery Optimization P2P, Edge background mode, and OneDrive uninstall (never touching user
+  files). Includes live state detection, **Preview** dry run, pre-apply backups, **Revert**, and a live
+  execution log drawer.
+- **Expanded Store App Debloat**: 120+ cataloged Store apps with presets, **All apps (Expert)**, and an
+  **Unlock critical** guard for built-in apps like Photos, Notepad, and Microsoft Store.
+- **Privacy-Preserving In-App Updater**: manual **Check for updates** in Settings with inline installer
+  download progress and an optional startup check (off by default).
+- **Refreshed Interface**: cleaner graphite dark and light themes, custom crisp vector icons across every
+  page, high-contrast primary actions, and consistent alignment throughout.
 
 ### 2.0.1
 

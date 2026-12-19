@@ -1,6 +1,6 @@
 use crate::job::{take, Job};
 use crate::shared::Shared;
-use crate::theme::{self, badge, card, muted, pill, pill_sized, semibold, Kind};
+use crate::theme::{self, badge, card, figure, mono, muted, pill, pill_sized, secondary, semibold, Kind};
 use eframe::egui::{self, collapsing_header::CollapsingState, Align, Id, Layout, RichText, Vec2};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -307,7 +307,7 @@ impl Cleaner {
         let engine = shared.engine.clone();
 
         let busy = self.busy();
-        theme::page_title(ui, &p, "Clean", "Remove junk files, caches and leftovers safely.", |ui| {
+        theme::page_title(ui, &p, "Clean", "Remove junk files, caches and leftovers", |ui| {
             ui.add_enabled_ui(!busy, |ui| {
                 let current = self.current_preset(shared);
                 if let Some(i) = theme::segmented(ui, &p, "preset", &["Safe", "Recommended", "Custom"], Some(current)) {
@@ -336,20 +336,26 @@ impl Cleaner {
         let n_checked = checked.len();
 
         self.hero(ui, shared, selected_bytes, total_bytes, n_checked, can_clean);
-        ui.add_space(18.0);
+        ui.add_space(16.0);
 
         ui.horizontal(|ui| {
-            ui.label(RichText::new("What to clean").font(semibold(14.0)).color(p.muted));
+            ui.label(RichText::new("What to clean").font(semibold(13.5)).color(p.secondary));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| theme::level_legend(ui, &p));
         });
-        ui.add_space(4.0);
+        ui.add_space(6.0);
 
         egui::ScrollArea::vertical().auto_shrink([false; 2]).show(ui, |ui| {
-            card(&p).inner_margin(egui::Margin::symmetric(6, 6)).show(ui, |ui| {
+            card(&p).inner_margin(egui::Margin::symmetric(4, 4)).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                for group in groups(&engine.targets) {
+                let all_groups = groups(&engine.targets);
+                let mut first = true;
+                for group in all_groups {
                     let rows: Vec<&Target> = engine.targets.iter().filter(|t| t.group == group && self.visible(t, shared)).collect();
                     if !rows.is_empty() {
+                        if !first {
+                            theme::hairline(ui, &p);
+                        }
+                        first = false;
                         self.group(ui, &group, &rows, total_bytes, shared);
                     }
                 }
@@ -385,45 +391,47 @@ impl Cleaner {
     fn hero(&mut self, ui: &mut egui::Ui, shared: &mut Shared, selected_bytes: u64, total_bytes: u64, n_checked: usize, can_clean: bool) {
         let p = shared.pal;
         let ctx = ui.ctx().clone();
-        card(&p).inner_margin(egui::Margin::symmetric(24, 20)).show(ui, |ui| {
+        card(&p).inner_margin(egui::Margin::symmetric(20, 18)).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 4.0;
                     if self.clean_job.is_some() && self.restore_ctl.active.load(Ordering::Relaxed) {
-                        ui.label(RichText::new("Creating restore point…").font(semibold(32.0)).color(p.accent));
-                        ui.label(muted(&p, "Nothing is deleted until it's ready. You can skip it or cancel."));
+                        ui.label(RichText::new("Creating restore point…").font(semibold(26.0)).color(p.text));
+                        ui.label(secondary(&p, "Nothing is deleted until it's ready. You can skip it or cancel."));
                     } else if let Some(job) = &self.clean_job {
-                        ui.label(RichText::new("Cleaning…").font(semibold(32.0)).color(p.accent));
-                        ui.label(muted(&p, format!("{} removed so far", format_bytes(job.progress.bytes()))));
+                        ui.label(RichText::new("Cleaning…").font(semibold(26.0)).color(p.text));
+                        ui.label(figure(&p, format!("{} removed so far", format_bytes(job.progress.bytes())), 12.5, false));
                     } else if self.scan.is_none() {
                         let found = self.scan_job.as_ref().map(|j| j.progress.bytes()).unwrap_or(0);
-                        ui.label(RichText::new("Scanning…").font(semibold(32.0)).color(p.accent));
-                        ui.label(muted(&p, format!("{} of junk found so far", format_bytes(found))));
+                        ui.label(RichText::new("Scanning…").font(semibold(26.0)).color(p.text));
+                        ui.label(figure(&p, format!("{} found so far", format_bytes(found)), 12.5, false));
                     } else {
-                        ui.horizontal(|ui| {
+                        ui.with_layout(Layout::left_to_right(Align::BOTTOM), |ui| {
                             let big = theme::animated_bytes(ui, Id::unique("hero-bytes"), selected_bytes);
-                            ui.label(RichText::new(big).font(semibold(36.0)).color(p.accent));
-                            ui.label(RichText::new("ready to clean").size(15.0).color(p.muted));
+                            ui.label(RichText::new(big).font(semibold(32.0)).color(p.text));
+                            ui.add_space(4.0);
+                            ui.label(secondary(&p, "ready to clean").size(13.5));
                         });
-                        let mut sub = format!("{} found in total · {} of {} items selected", format_bytes(total_bytes), n_checked, self.visible_count(shared));
+                        let mut sub = format!("{} total · {} of {} items selected", format_bytes(total_bytes), n_checked, self.visible_count(shared));
                         if self.scan_stopped {
-                            sub.push_str(" · scan stopped early");
+                            sub.push_str(" · stopped early");
                         }
-                        ui.label(muted(&p, sub).size(13.0));
+                        ui.label(figure(&p, sub, 12.0, false));
                     }
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if pill_sized(ui, &p, "Clean now", Kind::Primary, can_clean, 46.0, 16.0).clicked() {
+                    if pill_sized(ui, &p, "Clean now", Kind::Primary, can_clean, 36.0, 13.5).clicked() {
                         self.confirm = true;
                     }
-                    if pill_sized(ui, &p, "Rescan", Kind::Ghost, !self.busy(), 46.0, 14.0).clicked() {
+                    if pill_sized(ui, &p, "Rescan", Kind::Secondary, !self.busy(), 36.0, 13.0).clicked() {
                         self.start_scan(&ctx, shared, None);
                     }
                 });
             });
 
             let progress = self.clean_job.as_ref().map(|j| j.progress.clone()).or_else(|| self.scan_job.as_ref().map(|j| j.progress.clone()));
-            ui.add_space(14.0);
+            ui.add_space(16.0);
             if let Some(pr) = progress {
                 let restoring = self.clean_job.is_some() && self.restore_ctl.active.load(Ordering::Relaxed);
                 let (_, skip) = theme::progress_row_ext(ui, &p, &pr, false, restoring.then_some("Skip restore point"));
@@ -432,19 +440,19 @@ impl Cleaner {
                 }
             } else if let Some(d) = shared.drive.clone() {
                 theme::drive_bar(ui, &p, d.total, d.free, selected_bytes);
-                ui.add_space(2.0);
+                ui.add_space(6.0);
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(format!("Drive {}", d.label)).font(semibold(12.5)));
-                    ui.label(muted(&p, format!("{} free of {}", format_bytes(d.free), format_bytes(d.total))).size(12.5));
+                    ui.label(RichText::new(format!("Drive {}", d.label)).font(mono(12.0)).color(p.text));
+                    ui.label(figure(&p, format!("{} free of {}", format_bytes(d.free), format_bytes(d.total)), 12.0, false));
                     if selected_bytes > 0 {
-                        ui.label(muted(&p, "·").size(12.5));
-                        ui.label(RichText::new(format!("+{} after cleaning", format_bytes(selected_bytes))).size(12.5).color(p.accent));
+                        ui.label(muted(&p, "·").size(12.0));
+                        ui.label(RichText::new(format!("+{} reclaimable", format_bytes(selected_bytes))).font(mono(12.0)).color(p.accent));
                     }
                 });
-                ui.add_space(4.0);
             }
-            ui.separator();
-            ui.add_space(2.0);
+            ui.add_space(12.0);
+            theme::hairline(ui, &p);
+            ui.add_space(10.0);
             ui.horizontal(|ui| {
                 let (changed, label) =
                     theme::toggle_row(ui, &p, &mut shared.settings.restore_point, "Create a restore point first", shared.admin && !self.busy());
@@ -452,19 +460,19 @@ impl Cleaner {
                     shared.save();
                 }
                 label.on_hover_text(if shared.admin {
-                    "A safety net for system changes. Takes about a minute and needs System Protection turned on."
+                    "Creates a System Restore point before cleaning (requires System Protection on C:)."
                 } else {
-                    "Needs administrator rights."
+                    "Requires administrator rights."
                 });
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if self.report.is_some() && pill_sized(ui, &p, "Details", Kind::Ghost, true, 24.0, 12.5).clicked() {
+                    if self.report.is_some() && pill_sized(ui, &p, "Details", Kind::Ghost, true, 24.0, 12.0).clicked() {
                         self.show_report = true;
                     }
                     let stats = match shared.settings.last_clean {
-                        Some(t) => format!("Last clean {} · {} freed in total", theme::ago(t), format_bytes(shared.settings.total_freed)),
+                        Some(t) => format!("Last clean {} · {} freed", theme::ago(t), format_bytes(shared.settings.total_freed)),
                         None => "Not cleaned yet".to_string(),
                     };
-                    ui.label(muted(&p, stats).size(12.5));
+                    ui.label(figure(&p, stats, 11.5, false));
                 });
             });
         });
@@ -497,25 +505,25 @@ impl Cleaner {
         let blurb = group_blurb(name, rows);
         let mut group_click = false;
 
-        let header = theme::hover_row(ui, &p, 56.0, |ui| {
+        let header = theme::hover_row(ui, &p, 52.0, |ui| {
             if theme::check(ui, &p, all, on > 0 && !all, !busy && !toggleable.is_empty()).clicked() {
                 group_click = true;
             }
             ui.add_space(8.0);
-            let text_w = (ui.available_width() - 190.0).max(120.0);
-            ui.allocate_ui_with_layout(Vec2::new(text_w, 40.0), Layout::top_down(Align::Min), |ui| {
+            let text_w = (ui.available_width() - 196.0).max(120.0);
+            ui.allocate_ui_with_layout(Vec2::new(text_w, 38.0), Layout::top_down(Align::Min), |ui| {
                 ui.spacing_mut().item_spacing.y = 2.0;
-                ui.label(RichText::new(name).font(semibold(15.0)));
-                ui.add(egui::Label::new(muted(&p, format!("{on} of {} selected · {blurb}", rows.len())).size(12.5)).truncate());
+                ui.label(RichText::new(name).font(semibold(14.0)).color(p.text));
+                ui.add(egui::Label::new(muted(&p, format!("{on}/{} · {blurb}", rows.len())).size(12.0)).truncate());
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 theme::chevron(ui, p.muted, openness);
-                ui.add_space(2.0);
+                ui.add_space(4.0);
                 if self.scan.is_some() {
                     let share = if total_bytes > 0 { bytes as f32 / total_bytes as f32 } else { 0.0 };
-                    theme::mini_bar(ui, &p, share, if on > 0 { p.accent } else { p.faint }, 52.0);
-                    ui.add_space(4.0);
-                    ui.label(RichText::new(format_bytes(bytes)).font(semibold(14.0)).color(if on > 0 { p.text } else { p.muted }));
+                    theme::mini_bar(ui, &p, share, if on > 0 { p.accent } else { p.faint }, 48.0);
+                    ui.add_space(8.0);
+                    ui.label(figure(&p, format_bytes(bytes), 12.5, on > 0));
                 }
             });
         });
@@ -587,7 +595,9 @@ impl Cleaner {
                 }
             });
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                ui.add_space(20.0);
+                // Aligns item sizes directly beneath the group total column
+                // (16px chevron + 8px gap + 4px + 48px bar + 8px gap + 8px = 92px).
+                ui.add_space(92.0);
                 let (text, strong) = match &s {
                     None if is_slow(t) && self.scan.is_some() => ("tick to measure".to_string(), false),
                     None => ("—".to_string(), false),
@@ -597,8 +607,7 @@ impl Cleaner {
                     Some(s) if !s.size_known => (format!("~{}", format_bytes(s.bytes)), true),
                     Some(s) => (format_bytes(s.bytes), true),
                 };
-                let rt = RichText::new(text).size(13.5);
-                ui.label(if strong && on { rt.font(semibold(13.5)) } else { rt.color(p.muted) });
+                ui.label(figure(&p, text, 12.5, strong && on));
             });
         });
         if enabled && resp.clicked() {

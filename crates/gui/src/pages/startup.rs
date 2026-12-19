@@ -1,6 +1,7 @@
+use crate::icons::Icon;
 use crate::job::{take, Job};
 use crate::shared::Shared;
-use crate::theme::{self, badge, card, muted, pill, semibold, Kind};
+use crate::theme::{self, badge, card, figure, mono, muted, secondary, semibold};
 use eframe::egui::{self, RichText, Sense};
 use egui_extras::{Column, TableBuilder};
 use std::path::PathBuf;
@@ -91,16 +92,16 @@ impl StartupPage {
             }
         }
 
-        ui.horizontal(|ui| {
+        theme::toolbar(ui, |ui| {
             let enabled = self.items.iter().filter(|i| i.enabled).count();
             let broken = self.items.iter().filter(|i| i.missing).count();
             let mut summary = format!("{} of {} start automatically", enabled, self.items.len());
             if broken > 0 {
-                summary.push_str(&format!(" · {broken} point to missing programs (remove them in Tools › Repair)"));
+                summary.push_str(&format!(" · {broken} missing (fix in Tools › Repair)"));
             }
-            ui.label(muted(&p, summary).size(13.0));
+            ui.label(figure(&p, summary, 12.0, false));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                if pill(ui, &p, "Refresh", Kind::Ghost, self.job.is_none()).clicked() {
+                if theme::toolbar_icon(ui, &p, Icon::Refresh, self.job.is_none(), "Refresh startup items").clicked() {
                     self.reload(&ctx);
                 }
             });
@@ -109,29 +110,39 @@ impl StartupPage {
             theme::progress_row(ui, &p, &job.progress, false);
         }
         if !shared.admin {
-            ui.label(muted(&p, "Entries for all users and scheduled tasks can only be changed as administrator.").size(12.5));
+            ui.label(muted(&p, "Machine-wide entries and scheduled tasks require administrator rights").size(12.0));
         }
-        ui.add_space(4.0);
+        ui.add_space(6.0);
 
         let admin = shared.admin;
         let busy = self.toggle_job.is_some();
         let mut flip: Option<(usize, bool)> = None;
         let items = &self.items;
-        card(&p).inner_margin(egui::Margin::same(6)).show(ui, |ui| {
+        card(&p).inner_margin(egui::Margin::same(8)).show(ui, |ui| {
             TableBuilder::new(ui)
                 .resizable(false)
                 .sense(Sense::hover())
                 .auto_shrink([false; 2])
                 .cell_layout(egui::Layout::left_to_right(egui::Align::Center))
-                .column(Column::exact(58.0))
-                .column(Column::initial(220.0).clip(true))
-                .column(Column::initial(170.0).clip(true))
+                .column(Column::exact(52.0))
+                .column(Column::initial(216.0).clip(true))
+                .column(Column::initial(168.0).clip(true))
                 .column(Column::remainder().at_least(200.0).clip(true))
-                .column(Column::exact(40.0))
-                .header(28.0, |mut h| {
-                    for title in ["", "Name", "Where", "Command", ""] {
+                .column(Column::exact(36.0))
+                .header(30.0, |mut h| {
+                    let rule = |ui: &mut egui::Ui| {
+                        let r = ui.max_rect();
+                        ui.painter().line_segment(
+                            [egui::pos2(r.left() - 6.0, r.bottom()), egui::pos2(r.right() + 6.0, r.bottom())],
+                            egui::Stroke::new(1.0, p.border),
+                        );
+                    };
+                    for title in ["", "Name", "Location", "Command", ""] {
                         h.col(|ui| {
-                            ui.label(RichText::new(title).font(semibold(12.5)).color(p.muted));
+                            rule(ui);
+                            if !title.is_empty() {
+                                ui.label(RichText::new(title).font(semibold(11.5)).color(p.muted));
+                            }
                         });
                     }
                 })
@@ -149,21 +160,21 @@ impl StartupPage {
                             }
                         });
                         row.col(|ui| {
-                            let text = RichText::new(&item.name).font(semibold(13.5));
-                            ui.add(egui::Label::new(if item.enabled { text } else { text.color(p.muted) }).truncate().selectable(false));
+                            let text = RichText::new(&item.name).font(semibold(13.0));
+                            ui.add(egui::Label::new(if item.enabled { text.color(p.text) } else { text.color(p.muted) }).truncate().selectable(false));
                             if item.missing {
-                                badge(ui, "missing", p.amber).on_hover_text("The program it starts no longer exists. Repair can remove this entry.");
+                                badge(ui, "Missing", p.amber).on_hover_text("Target executable no longer exists. Repair can remove this entry.");
                             }
                         });
                         row.col(|ui| {
-                            ui.label(muted(&p, item.source.label()).size(12.5));
+                            ui.label(secondary(&p, item.source.label()).size(12.5));
                         });
                         row.col(|ui| {
-                            ui.add(egui::Label::new(RichText::new(&item.command).size(12.0).monospace().color(p.muted)).truncate())
+                            ui.add(egui::Label::new(RichText::new(&item.command).font(mono(12.0)).color(p.muted)).truncate())
                                 .on_hover_text(&item.command);
                         });
                         row.col(|ui| {
-                            if theme::pill_sized(ui, &p, "📂", Kind::Ghost, true, 28.0, 13.0).on_hover_text("Show in Explorer").clicked() {
+                            if theme::icon_button(ui, &p, Icon::Folder, true, "Show in Explorer").clicked() {
                                 Self::reveal(item);
                             }
                         });
