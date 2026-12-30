@@ -7,6 +7,7 @@
 **A fast, lightweight and safety-first PC cleaner for Windows 10 & 11.**
 
 [![Website](https://img.shields.io/badge/website-syscleanx.web.app-18181b)](https://syscleanx.web.app)
+[![Watch on YouTube](https://img.shields.io/badge/video-Watch%20on%20YouTube-cc0000?logo=youtube&logoColor=white)](https://youtu.be/ajz-O_CeBxU)
 [![Download](https://img.shields.io/github/v/release/htmnsrc/SysCleanX?label=download&color=242428)](https://github.com/htmnsrc/SysCleanX/releases/latest)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)
 ![Built with Rust](https://img.shields.io/badge/built%20with-Rust-b7410e)
